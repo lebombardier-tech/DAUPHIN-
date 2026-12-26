@@ -24,7 +24,21 @@ small{color:var(--muted)}header small{color:#dff3fa}.gold{background:var(--gold)
 #sous{display:flex;gap:8px;margin-bottom:12px}#sous button{margin:0;background:var(--card);color:var(--ink);border:1px solid var(--line)}#sous button[aria-pressed=true]{background:var(--blue);color:#fff}
 #cats button span{display:block;font-size:1.5rem}#cats button[aria-pressed=true]{background:var(--blue);color:#fff}img{width:100%;max-height:260px;object-fit:cover;border-radius:10px;margin:6px 0}
 </style>
-</head>
+</head> 
+  <script>
+{
+const h=document.querySelector("header div"),c=document.getElementById("compte"),s=document.getElementById("q"),m=document.querySelector("main")||document.body;
+h.style.cssText="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;max-width:560px;margin:auto";
+const t=document.createElement("div");t.append(...h.childNodes);h.append(t,c);
+c.style.cssText="width:auto;max-width:45%;margin:0;padding:8px 10px;font-size:.8rem;background:#fff;color:#0a6c8f";
+c.addEventListener("click",()=>setTimeout(()=>{const a=document.getElementById("auth");if(!a.hidden)a.scrollIntoView({behavior:"smooth"})}));
+const l=document.createElement("select");l.setAttribute("aria-label","Tous les services");
+l.append(new Option("📋 Tous les services",""),...cats.map(x=>new Option(x)),new Option("Toutes les rencontres","Rencontres"));
+l.onchange=()=>{f=l.value;draw()};
+m.prepend(s,l);
+const old=draw;draw=()=>{old();l.value=f};
+}
+  </script> 
 <body>
 <header><div><h1>🐬 Dauphin Ivoire</h1><small>Les services près de chez vous</small></div></header>
 <main>
