@@ -173,4 +173,17 @@ majType();draw();
 if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js");
 </script>
 </body>
+  <script>
+{
+for(const c in S){const l=S[c].split(",");if(c!==SERIEUX&&!l.some(x=>x.startsWith("Autre")))S[c]+=",Autre"}
+const old=draw;
+draw=()=>{
+ads.forEach(a=>{if(S[a.cat]&&!isR(a.cat)&&!a.description.startsWith("["))a.description="["+S[a.cat].split(",").find(x=>x.startsWith("Autre"))+"] "+a.description});
+old();
+if($("q").value||(f==="Emploi"&&mode==="employeur")||(isR(f)&&!user))return;
+if(!f){const l=ads.filter(a=>a.statut!=="approuvee"&&user&&(admin||a.user_id===user.id));$("list").replaceChildren(...l.map(carte))}
+else if(f==="Rencontres"||(S[f]&&!isR(f)&&!sub))$("list").replaceChildren(el("p","Choisissez un service pour voir les annonces."))};
+draw();
+}
+  </script> 
 </html>
