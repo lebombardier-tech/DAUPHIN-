@@ -250,5 +250,14 @@ if(!l.length)$("list").append(el("p",ville?"Aucune annonce dans cette ville.":"C
 $("open").addEventListener("click",()=>{if(f==="Rencontres"){$("cat").value=SERIEUX;majType();if(ville)$("ville").value=ville}});
 majType();draw();
 }
+  </script><script>
+(()=>{const m=document.getElementById("mdp");
+const l=document.createElement("label");
+l.style.cssText="display:flex;align-items:center;gap:8px;margin:8px 0";
+l.innerHTML='<input type="checkbox" style="width:20px;height:20px;margin:0;flex:none"> 👁️ Afficher le mot de passe';
+const c=l.firstChild;
+c.onchange=()=>m.type=c.checked?"text":"password";
+m.after(l);
+m.form.addEventListener("submit",()=>{c.checked=false;m.type="password"});})();
   </script>
 </html>
