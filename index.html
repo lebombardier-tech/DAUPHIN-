@@ -286,14 +286,16 @@ f.before(n);n.scrollIntoView();}
 sb.auth.onAuthStateChange(ev=>{if(ev==="PASSWORD_RECOVERY")setTimeout(nouveau,0)});
 if(retour)nouveau();})();
   </script><script>
+(<script>
 (()=>{if(matchMedia("(display-mode: standalone)").matches)return;
 let p;const b=document.createElement("button");
-b.type="button";b.textContent="📲 Installer l'application";
-b.style.cssText="display:block;width:100%;margin:0 0 12px";
+b.type="button";
+b.innerHTML='<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12M7 10l5 5 5-5M4 21h16"/></svg> Installer';
+b.style.cssText="display:flex;align-items:center;gap:4px;width:auto;margin:0 0 8px auto;padding:4px 8px;font-size:13px;background:none;border:0;color:#0a6c8f;cursor:pointer";
 document.getElementById("q").before(b);
 addEventListener("beforeinstallprompt",e=>{e.preventDefault();p=e});
 addEventListener("appinstalled",()=>b.remove());
 b.onclick=async()=>{if(!p)return alert("Ouvrez le menu ⋮ de Chrome puis touchez « Ajouter à l'écran d'accueil » ou « Installer l'application ».");
 p.prompt();await p.userChoice;p=null};})();
-  </script>
+</script></script>
 </html>
