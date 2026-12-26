@@ -227,4 +227,28 @@ $("list").replaceChildren(...services,...annonces);
 if(!services.length&&!annonces.length)$("list").append(el("p","Aucun résultat."))};
 }
   </script>
+  <script>
+{
+let ville="";
+S[SERIEUX]="";
+[...$("cat").options].forEach(o=>{if(o.value===OCCAS)o.remove();else if(o.value===SERIEUX){o.value=SERIEUX;o.text="Rencontres"}});
+[...$("menu").options].forEach(o=>{if(o.value===SERIEUX||o.value===OCCAS)o.remove();else if(o.value==="Rencontres")o.text="Rencontres"});
+const old=draw;
+draw=()=>{
+if(isR(f))f="Rencontres";else ville="";
+ads.forEach(a=>{if(isR(a.cat))a.cat="Rencontres"});
+old();
+if(f!=="Rencontres"||$("q").value)return;
+$("open").hidden=false;
+if(!user){$("services").replaceChildren();return}
+const s=$("ville").cloneNode(true);s.removeAttribute("id");s.required=false;s.value=ville;
+s.onchange=()=>{ville=s.value;draw()};
+$("services").replaceChildren(s);
+const l=ads.filter(a=>ville&&isR(a.cat)&&a.ville===ville);
+$("list").replaceChildren(...l.map(carte));
+if(!l.length)$("list").append(el("p",ville?"Aucune annonce dans cette ville.":"Choisissez une ville pour voir les annonces."))};
+$("open").addEventListener("click",()=>{if(f==="Rencontres"){$("cat").value=SERIEUX;majType();if(ville)$("ville").value=ville}});
+majType();draw();
+}
+  </script>
 </html>
