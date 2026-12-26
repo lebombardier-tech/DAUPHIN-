@@ -327,5 +327,20 @@ ch.onclick=async()=>{const p=prompt("Nouveau mot de passe (8 caractères minimum
 if(p===null)return;if(p.length<8)return alert("Il faut au moins 8 caractères.");
 const{error}=await sb.auth.updateUser({password:p});
 alert(error?"Impossible : "+error.message:"Mot de passe modifié.")};})();
+</script><script>
+(()=>{const f=document.getElementById("auth"),m=document.getElementById("mdp"),mail=document.getElementById("email");
+[...f.querySelectorAll("label")].filter(l=>l.textContent.includes("Afficher le mot de passe")).forEach(l=>l.remove());
+const w=document.createElement("div");w.style.cssText="position:relative;margin:"+getComputedStyle(m).margin;
+m.before(w);w.append(m);m.style.margin="0";m.style.paddingRight="48px";
+const o=document.createElement("button");o.type="button";
+o.style.cssText="position:absolute;right:4px;top:50%;transform:translateY(-50%);width:40px;height:36px;margin:0;padding:0;background:none;border:0;color:#555;display:flex;align-items:center;justify-content:center;cursor:pointer";
+const oeil=b=>{o.innerHTML='<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7z"/><circle cx="12" cy="12" r="3"/>'+(b?'<path d="M4 4l16 16"/>':'')+'</svg>';
+o.setAttribute("aria-label",b?"Masquer le mot de passe":"Afficher le mot de passe")};
+oeil(false);w.append(o);
+o.onclick=()=>{const voir=m.type==="password";m.type=voir?"text":"password";oeil(voir)};
+f.addEventListener("submit",()=>{m.type="password";oeil(false)});
+const couleur=(i,ok)=>{const c=!i.value?"":ok?"#15803d":"#dc2626";i.style.borderColor=c;i.style.outlineColor=c;i.style.color=c;i.style.borderWidth=c?"2px":""};
+mail.addEventListener("input",()=>couleur(mail,/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(mail.value.trim())));
+m.addEventListener("input",()=>couleur(m,m.value.length>=8));})();
 </script>
 </html>
