@@ -285,5 +285,15 @@ n.remove();ouvert=false;alert("Mot de passe modifié.");};
 f.before(n);n.scrollIntoView();}
 sb.auth.onAuthStateChange(ev=>{if(ev==="PASSWORD_RECOVERY")setTimeout(nouveau,0)});
 if(retour)nouveau();})();
+  </script><script>
+(()=>{if(matchMedia("(display-mode: standalone)").matches)return;
+let p;const b=document.createElement("button");
+b.type="button";b.textContent="📲 Installer l'application";
+b.style.cssText="display:block;width:100%;margin:0 0 12px";
+document.getElementById("q").before(b);
+addEventListener("beforeinstallprompt",e=>{e.preventDefault();p=e});
+addEventListener("appinstalled",()=>b.remove());
+b.onclick=async()=>{if(!p)return alert("Ouvrez le menu ⋮ de Chrome puis touchez « Ajouter à l'écran d'accueil » ou « Installer l'application ».");
+p.prompt();await p.userChoice;p=null};})();
   </script>
 </html>
