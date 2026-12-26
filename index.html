@@ -302,5 +302,30 @@ p.prompt();await p.userChoice;p=null};})();
 c.style.cssText="background:none;border:0;box-shadow:none;width:auto;padding:4px;margin-left:auto;font-size:13px;font-weight:400;text-decoration:underline;color:inherit;cursor:pointer";
 const t=()=>{if(c.textContent.includes("Se connecter"))c.textContent="Connexion"};
 new MutationObserver(t).observe(c,{childList:true,characterData:true,subtree:true});t();})();
+</script><script>
+(()=>{const WHATSAPP="2250151611414";
+const f=document.getElementById("auth"),mail=document.getElementById("email");
+const oubli=[...f.querySelectorAll("button")].find(x=>x.textContent.includes("oublié"));
+const lien="background:none;border:0;padding:8px 0;width:auto;display:block;color:#0645ad;text-decoration:underline;font:inherit;cursor:pointer";
+const d=document.createElement("div");d.className="card";d.hidden=true;
+d.innerHTML='<b>Retrouver mon compte</b><p>1. Écrivez votre adresse e-mail dans la case du haut.</p><button type="button">2. Recevoir le lien par e-mail</button><p role="status"></p><p>3. Ouvrez l\'e-mail et touchez le lien pour créer un nouveau mot de passe.</p><p><small>Rien reçu ? Vérifiez les spams et l\'orthographe de l\'adresse, ou essayez une autre adresse, puis renvoyez.</small></p><a target="_blank" rel="noopener" style="color:#0645ad">Rien ne marche ? Contacter l\'assistance sur WhatsApp</a>';
+f.after(d);
+const envoi=d.querySelector("button"),etat=d.querySelector("[role=status]"),aide=d.querySelector("a");
+oubli.onclick=()=>{d.hidden=!d.hidden;if(!d.hidden)d.scrollIntoView()};
+envoi.onclick=async()=>{const e=mail.value.trim();
+if(!e||!mail.checkValidity()){etat.textContent="Écrivez d'abord une adresse e-mail valide.";return mail.focus()}
+envoi.disabled=true;etat.textContent="Envoi…";
+const{error}=await sb.auth.resetPasswordForEmail(e,{redirectTo:location.origin+location.pathname});
+etat.textContent=error?"L'envoi a échoué. Réessayez plus tard ou contactez l'assistance.":"Demande envoyée. Si un compte existe, l'e-mail arrive dans quelques minutes.";
+setTimeout(()=>envoi.disabled=false,60000)};
+aide.onclick=()=>{aide.href="https://wa.me/"+WHATSAPP+"?text="+encodeURIComponent("Bonjour, je n'arrive pas à retrouver mon compte Dauphin Ivoire. Mon e-mail : "+mail.value.trim())};
+aide.onclick();
+const ch=document.createElement("button");ch.type="button";ch.textContent="Changer mon mot de passe";
+ch.style.cssText=lien+";margin:0 auto";ch.hidden=true;document.getElementById("q").before(ch);
+sb.auth.onAuthStateChange((_,s)=>{ch.hidden=!s;if(s)d.hidden=true});
+ch.onclick=async()=>{const p=prompt("Nouveau mot de passe (8 caractères minimum) :");
+if(p===null)return;if(p.length<8)return alert("Il faut au moins 8 caractères.");
+const{error}=await sb.auth.updateUser({password:p});
+alert(error?"Impossible : "+error.message:"Mot de passe modifié.")};})();
 </script>
 </html>
