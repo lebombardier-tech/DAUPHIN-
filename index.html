@@ -194,4 +194,12 @@ $("open").addEventListener("click",()=>{if(sub)$("type").value=sub});
 draw();
 }
   </script>
+  <script>
+{
+S.Emploi=S.Emploi.replace(",Autre emploi",",Électricien,Plombier,Maçon,Menuisier,Peintre,Soudeur,Magasinier,Caissier,Réceptionniste,Hôtellerie,Boulanger et pâtissier,Jardinier,Gardien,Nettoyage,Téléconseiller,Community manager,Graphiste,Banque et assurance,Marketing,Ressources humaines,Autre emploi");
+const old=draw;
+draw=()=>{mode="postuler";old();$("espaces").hidden=true;if(f==="Emploi")$("open").hidden=!sub};
+majType();draw();
+}
+  </script>
 </html>
