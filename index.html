@@ -147,5 +147,11 @@ r.split(";").forEach(x=>{const [n,v]=x.split(":");group("Région "+n,[...v.split
 document.getElementById("ville").replaceWith(s);
 }
 </script>
+  <script>
+{
+const o=document.querySelector('select[aria-label] option');
+if(o){o.text="📋 Toutes les catégories";document.querySelector('#cats button').remove()}
+}
+</script> 
 </body>
 </html>
