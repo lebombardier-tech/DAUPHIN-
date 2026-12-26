@@ -177,5 +177,21 @@ majPub();draw();
   <script>
 document.querySelector('select[aria-label]').after(document.getElementById('type'));
 </script>
+  <script>
+{
+const sel=document.getElementById("type"),grid=document.getElementById("cats"),box=document.createElement("div");
+box.style.cssText="display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin-bottom:12px";
+grid.after(box);
+sel.style.display="none";
+const show=()=>box.replaceChildren(...[...sel.options].slice(1).map(o=>{
+const on=sel.value===o.value,b=btn(o.text,()=>{sel.value=on?"":o.value;draw()});
+b.style.cssText="margin:0;border:1px solid #0a6c8f;font-size:.85rem;"+(on?"background:#0a6c8f;color:#fff":"background:#fff;color:#0a6c8f");
+return b}));
+const old=draw;
+draw=()=>{old();show()};
+grid.addEventListener("click",()=>box.scrollIntoView({behavior:"smooth",block:"nearest"}));
+draw();
+}
+  </script>
 </body>
 </html>
