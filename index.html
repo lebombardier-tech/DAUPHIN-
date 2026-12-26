@@ -297,5 +297,10 @@ addEventListener("beforeinstallprompt",e=>{e.preventDefault();p=e});
 addEventListener("appinstalled",()=>b.remove());
 b.onclick=async()=>{if(!p)return alert("Ouvrez le menu ⋮ de Chrome puis touchez « Ajouter à l'écran d'accueil » ou « Installer l'application ».");
 p.prompt();await p.userChoice;p=null};})();
+</script><script>
+(()=>{const c=document.getElementById("compte");
+c.style.cssText="background:none;border:0;box-shadow:none;width:auto;padding:4px;margin-left:auto;font-size:13px;font-weight:400;text-decoration:underline;color:inherit;cursor:pointer";
+const t=()=>{if(c.textContent.includes("Se connecter"))c.textContent="Connexion"};
+new MutationObserver(t).observe(c,{childList:true,characterData:true,subtree:true});t();})();
 </script>
 </html>
