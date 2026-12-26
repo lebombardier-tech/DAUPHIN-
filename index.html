@@ -152,6 +152,27 @@ document.getElementById("ville").replaceWith(s);
 const o=document.querySelector('select[aria-label] option');
 if(o){o.text="📋 Toutes les catégories";document.querySelector('#cats button').remove()}
 }
-</script> 
+</script>
+  <script>
+{
+const L={"Services":"Secrétariat,Démarches administratives,Événementiel,Photographe,Informatique,Gardiennage","Réparation":"Plombier,Électricien,Frigoriste et climatisation,Mécanicien,Maçon,Menuisier,Peintre,Réparateur de téléphone","Ménage":"Ménage à domicile,Lessive et repassage,Nettoyage de bureaux,Cuisinière,Garde d'enfants,Jardinage","Coiffure et beauté":"Coiffure femme,Coiffure homme,Tresses,Maquillage,Manucure et pédicure,Couture","Cours":"Soutien primaire,Soutien collège et lycée,Langues,Informatique,Conduite,Musique","Transport":"Taxi et chauffeur,Livraison,Déménagement,Location avec chauffeur","Immobilier":"Maison à vendre,Maison à louer,Appartement,Studio,Terrain,Bureau et magasin","Vente / Location":"Véhicules,Téléphones et informatique,Électroménager,Meubles,Vêtements,Matériel professionnel","Rencontres : relation sérieuse":"Mariage,Relation durable","Autres":"Autre service"};
+const make=(id,titre)=>{const s=document.createElement("select");s.id=id;s.setAttribute("aria-label",titre);return s};
+const fill=(s,cat,titre)=>{const v=s.value,l=L[cat]?L[cat].split(","):[];s.replaceChildren(new Option(titre,""),...l.map(x=>new Option(x)));if(l.includes(v))s.value=v;s.hidden=!l.length};
+const voir=make("type","Filtrer par service"),pub=make("typePub","Type de service");
+$("cats").after(voir);$("cat").after(pub);
+const majPub=()=>fill(pub,$("cat").value,"Choisir le type de service (facultatif)");
+$("cat").addEventListener("change",majPub);
+$("form").addEventListener("reset",()=>setTimeout(majPub));
+$("desc").maxLength=350;
+$("form").addEventListener("submit",()=>{let d=$("desc").value.replace(/^\[[^\]]*\] /,"");$("desc").value=pub.value?"["+pub.value+"] "+d:d},true);
+const old=draw;
+draw=()=>{old();fill(voir,f,"Tous les services de cette catégorie");
+if(voir.value){[...$("list").children].forEach(c=>{if(c.classList.contains("card")&&!c.querySelector("p").textContent.startsWith("["+voir.value+"] "))c.remove()});
+if(!$("list").children.length)$("list").append(el("p","Aucune annonce pour ce service."))}};
+voir.onchange=()=>draw();
+$("q").oninput=()=>draw();
+majPub();draw();
+}
+</script>
 </body>
 </html>
