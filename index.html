@@ -342,5 +342,10 @@ f.addEventListener("submit",()=>{m.type="password";oeil(false)});
 const couleur=(i,ok)=>{const c=!i.value?"":ok?"#15803d":"#dc2626";i.style.borderColor=c;i.style.outlineColor=c;i.style.color=c;i.style.borderWidth=c?"2px":""};
 mail.addEventListener("input",()=>couleur(mail,/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(mail.value.trim())));
 m.addEventListener("input",()=>couleur(m,m.value.length>=8));})();
+</script><script>
+document.addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;
+const t=b.textContent;
+setTimeout(()=>{const x=b.isConnected?b:[...document.querySelectorAll("button")].find(y=>y.textContent===t);
+if(x)x.animate([{opacity:1},{opacity:.2},{opacity:1},{opacity:.2},{opacity:1}],{duration:500})},0)},true);
 </script>
 </html>
