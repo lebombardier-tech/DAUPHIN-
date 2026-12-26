@@ -259,5 +259,31 @@ const c=l.firstChild;
 c.onchange=()=>m.type=c.checked?"text":"password";
 m.after(l);
 m.form.addEventListener("submit",()=>{c.checked=false;m.type="password"});})();
+  </script><script>
+(()=>{const retour=location.hash.includes("type=recovery");
+const f=document.getElementById("auth"),mail=document.getElementById("email");
+const b=document.createElement("button");
+b.type="button";b.textContent="Mot de passe oublié ?";
+b.style.cssText="background:none;border:0;padding:8px 0;color:#0645ad;text-decoration:underline;font:inherit;cursor:pointer;width:auto;display:block";
+f.append(b);
+b.onclick=async()=>{const e=mail.value.trim();
+if(!e||!mail.checkValidity())return alert("Écrivez d'abord votre adresse e-mail dans la case, puis touchez « Mot de passe oublié ? ».");
+b.disabled=true;
+const{error}=await sb.auth.resetPasswordForEmail(e,{redirectTo:location.origin+location.pathname});
+b.disabled=false;
+alert(error?"Envoi impossible : "+error.message:"Si un compte existe avec cette adresse, un e-mail vient d'être envoyé. Vérifiez aussi les spams.");};
+let ouvert=false;
+function nouveau(){if(ouvert)return;ouvert=true;
+const n=document.createElement("form");n.className="card";
+n.innerHTML='<b>Choisissez un nouveau mot de passe</b><input type="password" minlength="8" required placeholder="Nouveau mot de passe (8 caractères minimum)" style="margin:8px 0"><label style="display:flex;align-items:center;gap:8px;margin:8px 0"><input type="checkbox" style="width:20px;height:20px;margin:0;flex:none"> 👁️ Afficher le mot de passe</label><button>Enregistrer</button>';
+const p=n.querySelector("input"),c=n.querySelector("[type=checkbox]");
+c.onchange=()=>p.type=c.checked?"text":"password";
+n.onsubmit=async ev=>{ev.preventDefault();
+const{error}=await sb.auth.updateUser({password:p.value});
+if(error)return alert("Impossible : "+error.message);
+n.remove();ouvert=false;alert("Mot de passe modifié.");};
+f.before(n);n.scrollIntoView();}
+sb.auth.onAuthStateChange(ev=>{if(ev==="PASSWORD_RECOVERY")setTimeout(nouveau,0)});
+if(retour)nouveau();})();
   </script>
 </html>
