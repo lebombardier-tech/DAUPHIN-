@@ -185,5 +185,13 @@ if(!f){const l=ads.filter(a=>a.statut!=="approuvee"&&user&&(admin||a.user_id===u
 else if(f==="Rencontres"||(S[f]&&!isR(f)&&!sub))$("list").replaceChildren(el("p","Choisissez un service pour voir les annonces."))};
 draw();
 }
-  </script> 
+  </script>
+  <script>
+{
+const old=draw;
+draw=()=>{old();$("open").hidden=!(sub||f===SERIEUX||f===OCCAS||(f==="Emploi"&&mode==="employeur"))};
+$("open").addEventListener("click",()=>{if(sub)$("type").value=sub});
+draw();
+}
+  </script>
 </html>
