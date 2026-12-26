@@ -211,4 +211,20 @@ va=c=>ouvrir((c==="Rencontres"?isR(f):c===f&&!isR(c))?"":c);
   <script>
 document.getElementById("services").style.gridTemplateColumns="1fr";
   </script>
+  <script>
+{
+const simple=t=>t.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase();
+const old=draw;
+draw=()=>{
+old();
+const q=simple($("q").value.trim());
+["menu","cats","services","open"].forEach(i=>$(i).style.display=q?"none":"");
+if(!q){$("services").style.gridTemplateColumns="1fr";return}
+const services=[];
+cats.filter(c=>!isR(c)).forEach(c=>(S[c]||"").split(",").forEach(x=>{if(x&&simple(x).includes(q))services.push(btn(x+" · "+c,()=>{$("q").value="";f=c;sub=x;draw()}))}));
+const annonces=ads.filter(a=>a.statut==="approuvee"&&!isR(a.cat)&&simple(a.titre+" "+a.ville+" "+a.description+" "+a.cat).includes(q)).map(carte);
+$("list").replaceChildren(...services,...annonces);
+if(!services.length&&!annonces.length)$("list").append(el("p","Aucun résultat."))};
+}
+  </script>
 </html>
