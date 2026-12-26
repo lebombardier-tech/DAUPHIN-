@@ -134,5 +134,18 @@ m.prepend(s,l);
 const old=draw;draw=()=>{old();l.value=f};
 }
 </script>
+  <script>
+{
+const a="Abobo,Adjamé,Anyama,Attécoubé,Bingerville,Cocody,Koumassi,Marcory,Plateau,Port-Bouët,Songon,Treichville,Yopougon";
+const r="Agnéby-Tiassa:Agboville,Tiassalé;Bafing:Touba;Bagoué:Boundiali,Tengréla;Bélier:Toumodi,Tiébissou;Béré:Mankono;Bounkani:Bouna;Cavally:Guiglo,Toulépleu;Folon:Minignan;Gbêkê:Bouaké,Sakassou,Béoumi;Gbôklè:Sassandra;Gôh:Gagnoa,Oumé;Gontougo:Bondoukou,Tanda;Grands-Ponts:Dabou,Jacqueville;Guémon:Duékoué,Bangolo;Hambol:Katiola,Dabakala;Haut-Sassandra:Daloa,Issia,Vavoua;Iffou:Daoukro;Indénié-Djuablin:Abengourou,Agnibilékrou;Kabadougou:Odienné;La Mé:Adzopé,Akoupé;Lôh-Djiboua:Divo,Lakota;Marahoué:Bouaflé,Sinfra,Zuénoula;Moronou:Bongouanou;Nawa:Soubré,Méagui;N'Zi:Dimbokro,Bocanda;Poro:Korhogo,Sinématiali;San-Pédro:San-Pédro,Tabou;Sud-Comoé:Aboisso,Grand-Bassam,Bonoua,Adiaké;Tchologo:Ferkessédougou,Ouangolodougou;Tonkpi:Man,Danané,Biankouma;Worodougou:Séguéla";
+const s=document.createElement("select");s.id="ville";s.required=true;
+s.append(new Option("Choisir la ville ou commune",""));
+const group=(label,list,suf)=>{const g=document.createElement("optgroup");g.label=label;list.forEach(v=>g.append(new Option(v,v+", "+suf)));s.append(g)};
+group("Abidjan (communes)",a.split(","),"Abidjan");
+group("District de Yamoussoukro",["Yamoussoukro","Attiégouakro"],"Yamoussoukro");
+r.split(";").forEach(x=>{const [n,v]=x.split(":");group("Région "+n,[...v.split(","),"Autre localité"],n)});
+document.getElementById("ville").replaceWith(s);
+}
+</script>
 </body>
 </html>
