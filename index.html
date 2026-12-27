@@ -441,6 +441,8 @@ carte=a=>{const z=carteAvant(a);
 if(a.statut==="approuvee"&&!(user&&a.user_id===user.id))z.append(btn("✉️ Envoyer un message",()=>user?fil(String(a.id),a.user_id):besoinCompte()));
 return z};
 /* Ajoutez MTN ici : ["MTN MoMo","05XXXXXXXX"] */
+/* Lien de paiement Wave Business, à coller entre les guillemets quand vous l'aurez */
+const LIEN_WAVE="";
 const COMPTES=[["Wave","0797389094"],["Orange Money","0797389094"],["Moov Money","0151611414"]];
 const OFFRES={une:["À la une (3 jours)","1 100 F","Votre annonce en tête de liste pendant 3 jours."],
 premium:["Premium (1 mois)","4 600 F","Badge ⭐ Premium et 2 mises à la une par mois."],
@@ -448,7 +450,7 @@ vip:["VIP (1 mois)","8 200 F","Badge 👑 VIP, 5 mises à la une par mois et aff
 let actives=[];
 function premium(){
 fen("Comptes Premium et VIP","");const fermer=d.lastChild;
-if(user)fermer.before(btn("👛 Mon portefeuille",portefeuille));
+if(user)fermer.before(btn("👛 Mon portefeuille",()=>portefeuille()));
 ["premium","vip"].forEach(k=>{const [nom,prix,info]=OFFRES[k];const z=el("div","","card");
 z.append(el("b",nom+" : "+prix),el("p",info),btn("Choisir",()=>payer(k)));fermer.before(z)});
 if(user)fermer.before(btn("Mes paiements",mesPaiements))}
@@ -462,8 +464,8 @@ const etat=el("p"),ok=btn("Payer "+prix+" avec mon portefeuille",async()=>{ok.di
 const x=await sb.rpc("acheter",{choix:offre,aid:a?String(a.id):null});
 if(x.error){ok.disabled=false;etat.textContent=x.error.message;return}
 d.close();await load();say("✅ Paiement effectué : "+nom+".");alert("Paiement effectué : "+nom)});
-fermer.before(el("p",info),el("p","Votre solde : "+F(r.data||0)),ok,etat,btn("➕ Recharger mon portefeuille",portefeuille))}
-async function portefeuille(){
+fermer.before(el("p",info),el("p","Votre solde : "+F(r.data||0)),ok,etat,btn("➕ Envoyer "+prix+" par mobile money",()=>portefeuille(Number(prix.replace(/\D/g,"")))))}
+async function portefeuille(somme0){
 if(!user){if(d.open)d.close();return besoinCompte()}
 const r=await sb.rpc("solde");if(d.open)d.close();
 fen("Mon portefeuille","");const fermer=d.lastChild;
@@ -474,7 +476,9 @@ montant.type="number";montant.min=500;montant.max=100000;montant.required=true;m
 COMPTES.forEach(c=>moyen.append(new Option(c[0])));
 const maj=()=>{num.textContent="Envoyez l'argent au "+COMPTES[moyen.selectedIndex][1]+" ("+moyen.value+")."};moyen.onchange=maj;maj();
 ref.required=true;ref.minLength=4;ref.maxLength=60;ref.placeholder="ID de la transaction (voir le reçu)";
-form.append(el("b","Recharger"),montant,moyen,num,
+if(typeof somme0==="number")montant.value=somme0;
+const wave=el("a","Payer avec Wave");wave.href=LIEN_WAVE;wave.target="_blank";wave.rel="noopener";wave.hidden=!LIEN_WAVE;
+form.append(el("b","Recharger"),montant,moyen,wave,num,
 btn("Copier le numéro",async()=>{try{await navigator.clipboard.writeText(COMPTES[moyen.selectedIndex][1]);etat.textContent="Numéro copié."}catch(e){}}),
 ref,envoi,etat,el("small","Votre solde est crédité après vérification. Il sert uniquement aux services Dauphin Ivoire et n'est pas retirable en espèces."));
 form.onsubmit=async e=>{e.preventDefault();envoi.disabled=true;const somme=Number(montant.value);
@@ -487,7 +491,7 @@ fermer.before(solde,form,btn("Mon historique",mesPaiements))}
 const ETATS={attente:"⏳ En vérification",valide:"✅ Validé",refuse:"⛔ Refusé"};
 async function mesPaiements(){listePaiements(false)}
 async function listePaiements(gestion){
-if(d.open)d.close();fen(gestion?"Paiements à valider":"Mes paiements","");const fermer=d.lastChild;
+if(d.open)d.close();fen(gestion?"Paiements à valider":"Historique des paiements","");const fermer=d.lastChild;
 let q=sb.from("paiements").select("*");
 q=gestion?q.eq("statut","attente"):q.eq("user_id",user.id);
 const r=await q.order("cree_le",{ascending:false}).limit(100);
@@ -515,6 +519,20 @@ z.append(btn("⭐ Mettre à la une : 1 100 F (3 jours)",()=>payer("une",a),"gold
 if(actives.some(o=>o.user_id===user.id&&o.offre!=="une"))z.append(btn("Utiliser une mise à la une incluse",async()=>{
 const x=await sb.rpc("utiliser_une",{aid:String(a.id)});if(x.error)return alert(x.error.message);say("Votre annonce est à la une pour 3 jours.");await load()}))}
 return z};
+function payerService(){
+if(!user)return besoinCompte();
+if(d.open)d.close();fen("Payer un service","");const fermer=d.lastChild;
+const mes=ads.filter(a=>a.user_id===user.id&&a.statut==="approuvee"&&!a.une),choix=el("select");
+mes.forEach(a=>choix.append(new Option(a.titre,a.id)));
+Object.entries(OFFRES).forEach(([k,[nom,prix,info]])=>{const z=el("div","","card");z.append(el("b",nom+" : "+prix),el("p",info));
+if(k!=="une")z.append(btn("Payer",()=>payer(k)));
+else if(mes.length)z.append(choix,btn("Payer",()=>payer(k,mes.find(a=>String(a.id)===choix.value))));
+else z.append(el("p","Il vous faut d'abord une annonce validée."));
+fermer.before(z)});
+fermer.before(btn("🧾 Historique des paiements",mesPaiements))}
+const barrePay=el("div","","grid two");
+barrePay.append(btn("💳 Payer un service",payerService),btn("🧾 Historique",()=>user?mesPaiements():besoinCompte()));
+$("q").before(barrePay);
 function monDauphin(){
 fen("Mon Dauphin","");const fermer=d.lastChild;
 if(user)fermer.before(el("p",user.email));
@@ -522,8 +540,9 @@ const ajoute=(t,fn)=>fermer.before(btn(t,()=>{d.close();fn()}));
 if(user){ajoute("Mes annonces",mesAnnonces);ajoute("Messages",messages)}
 ajoute("Publier une annonce",poster);
 ajoute("Comptes Premium et VIP",premium);
-if(user)ajoute("👛 Mon portefeuille",portefeuille);
-if(user)ajoute("Mes paiements",mesPaiements);
+if(user)ajoute("👛 Mon portefeuille",()=>portefeuille());
+if(user)ajoute("🧾 Historique des paiements",mesPaiements);
+ajoute("💳 Payer un service",payerService);
 if(admin)ajoute("💰 Paiements à valider",()=>listePaiements(true));
 if(user)ajoute("Changer mon mot de passe",()=>{const c=[...document.querySelectorAll("main button")].find(x=>x.textContent==="Changer mon mot de passe");if(c)c.click()});
 ajoute("Contacter l'assistance",()=>fen("Contact",contact));
