@@ -481,4 +481,48 @@ $("list").replaceChildren(el("h2","Mes annonces"),...l.map(carte));
 if(!l.length)$("list").append(el("p","Vous n'avez pas encore publié d'annonce."))};
 })();
 </script>
+<style>
+header{padding:0;background:var(--blue)}
+header div.bar{max-width:none;background:#fff;color:var(--blue);padding:10px 14px;align-items:center;box-shadow:0 2px 8px #0003;position:relative}
+#dlogo{display:flex;align-items:center;gap:6px;margin:0;font-size:1.35rem;font-weight:800;white-space:nowrap}
+#dlogo img{width:38px;height:38px;margin:0;border-radius:0;object-fit:contain}
+#dlogo b{color:#e8710a}
+#ddrap{width:18px;height:18px;border-radius:50%;background:linear-gradient(90deg,#ff8200 33%,#fff 33% 66%,#009a44 66%);border:1px solid #ccc;flex:none}
+header #compte{white-space:nowrap;flex:none;max-width:none!important;background:#f1f1f1!important;border:1px solid #bbb!important;border-radius:4px!important;padding:7px 10px!important;text-decoration:none!important;color:#222!important;align-self:center!important}
+#ddefil{display:flex;overflow-x:auto;scrollbar-width:none;padding:8px 0}
+#ddefil::-webkit-scrollbar{display:none}
+#ddefil button{flex:none;width:auto;margin:0;padding:10px 18px;background:none;font-weight:400;font-size:1.05rem;white-space:nowrap}
+#dtitre{margin:0;padding:4px 20px 18px;text-align:center;font-size:1.35rem;color:#fff}
+header,#ddefil{background:#00579c}
+</style>
+<script>
+(()=>{
+const barre=document.querySelector("header div.bar");
+const logo=el("h1");logo.id="dlogo";
+const img=el("img");img.src="icon-192.png";img.alt="";
+const nom=el("span","Dauphin ");nom.append(el("b","Ivoire"));
+const drap=el("span");drap.id="ddrap";
+logo.append(img,nom,drap);
+barre.firstElementChild.replaceWith(logo);
+const defil=el("nav");defil.id="ddefil";defil.setAttribute("aria-label","Catégories");
+const liste=[...new Set(cats.map(c=>isR(c)?"Rencontres":c))];
+const choisir=c=>{document.querySelector("#dnav button").click();va(c);setTimeout(()=>$("cats").scrollIntoView({behavior:"smooth"}),50)};
+[...liste,...liste].forEach(c=>defil.append(btn(c,()=>choisir(c))));
+const co=$("compte");const court=()=>{if(co.textContent==="Se déconnecter")co.textContent="Déconnexion"};
+new MutationObserver(court).observe(co,{childList:true});court();
+const mdpBtn=[...document.querySelectorAll("main button")].find(x=>x.textContent==="Changer mon mot de passe");if(mdpBtn)mdpBtn.style.display="none";
+const titre=el("h2","Petites annonces gratuites Côte d’Ivoire");titre.id="dtitre";
+document.querySelector("header").append(defil,titre);
+if(matchMedia("(prefers-reduced-motion: reduce)").matches)return;
+let x=0,pause=0;
+const stop=()=>pause=Date.now()+3000;
+["pointerdown","touchstart","touchmove","wheel"].forEach(e=>defil.addEventListener(e,stop,{passive:true}));
+let avant=performance.now();
+(function pas(t){const dt=Math.min(50,t-avant);avant=t;
+const moitie=defil.children[liste.length].offsetLeft-defil.children[0].offsetLeft;
+if(Date.now()<pause)x=defil.scrollLeft;
+else{x+=dt*0.035;if(x>=moitie)x-=moitie;defil.scrollLeft=x}
+requestAnimationFrame(pas)})(avant);
+})();
+</script>
 </html>
