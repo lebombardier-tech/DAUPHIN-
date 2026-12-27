@@ -728,4 +728,65 @@ else{x+=dt*0.035;if(x>=moitie)x-=moitie;defil.scrollLeft=x}
 requestAnimationFrame(pas)})(avant);
 })();
 </script>
+<style>
+body{background:#f2f4f7}
+main{padding-top:16px}
+input,select,textarea,button{border-radius:12px}
+input:focus,select:focus,textarea:focus{outline:2px solid #00579c;outline-offset:1px}
+#q,#menu{border-color:#dbe2ea;box-shadow:0 1px 4px #0c2b3a14}
+#cats{background:#fff;border-radius:16px;box-shadow:0 2px 10px #0c2b3a14;padding:22px 10px;margin-bottom:14px}
+.card{border-color:#e6ebf1;border-radius:16px;box-shadow:0 2px 10px #0c2b3a14;padding:16px}
+.card h3{margin:6px 0 4px;font-size:1.15rem}
+button:not(.lien){box-shadow:0 1px 3px #0c2b3a1f}
+#dtitre{font-weight:700;letter-spacing:.2px}
+.bloc{background:#fff;border-radius:16px;box-shadow:0 2px 10px #0c2b3a14;padding:18px 16px 8px;margin:14px 0}
+.bloc h2{display:flex;align-items:center;gap:10px;margin:0 0 14px;padding-bottom:12px;border-bottom:1px solid #e6ebf1;font-size:1.2rem;font-weight:600}
+.bloc h2 i{display:flex;align-items:center;justify-content:center;width:28px;height:28px;border-radius:50%;background:#00579c;color:#fff;font-style:normal;font-size:.95rem;flex:none}
+.bloc h3{margin:6px 0 10px;font-size:.85rem;color:#5b6b76;text-transform:uppercase;letter-spacing:.5px}
+.puces{display:flex;flex-wrap:wrap;gap:12px;margin-bottom:14px}
+.puces button{width:auto;margin:0;padding:10px 14px;background:#eef4fd;color:#222;border:0;border-radius:6px;box-shadow:none!important;font-weight:400;font-size:.95rem}
+.puces.fort button{font-weight:700}
+#dville{border:0;border-radius:18px;padding:20px;width:min(92vw,460px);color:#0c2b3a}
+#dville::backdrop{background:#0008}
+#dville h3{margin:0 0 14px}
+</style>
+<script>
+(()=>{
+const groupes=[...$("ville").querySelectorAll("optgroup")].map(g=>({nom:g.label,villes:[...g.children].map(o=>({nom:o.text,valeur:o.value}))}));
+const toutes=groupes.flatMap(g=>g.villes),communes=groupes[0].villes;
+const box=document.createElement("div");box.id="villes";
+const d=document.createElement("dialog");d.id="dville";document.body.append(d);
+let attente=null;
+function publier(ville,cat){
+if(!user){attente={ville,cat};return besoinCompte()}
+document.querySelector("#dnav .poster").click();
+$("cat").value=cat;majType();$("ville").value=ville;
+setTimeout(()=>$("form").scrollIntoView({behavior:"smooth"}),50)}
+function ouvrir(nom,choix){
+d.replaceChildren(el("h3",nom));
+let lieu=null;
+if(choix.length>1){lieu=el("select");lieu.setAttribute("aria-label","Commune");lieu.append(new Option("Choisir la commune",""));choix.forEach(v=>lieu.append(new Option(v.nom,v.valeur)));d.append(lieu)}
+const cat=el("select");cat.setAttribute("aria-label","Catégorie");cat.append(new Option("Choisir la catégorie de votre annonce",""));
+[...$("cat").options].forEach(o=>cat.append(new Option((icons[o.text]||"")+" "+o.text,o.value)));
+d.append(cat,btn("Publier mon annonce",()=>{
+const manque=[lieu,cat].filter(x=>x&&!x.value);if(manque.length)return manque.forEach(rouge);
+d.close();publier(lieu?lieu.value:choix[0].valeur,cat.value)},"gold"),btn("Fermer",()=>d.close()));
+d.showModal()}
+function puces(liste,fort){const z=el("div","","puces"+(fort?" fort":""));liste.forEach(([n,choix])=>z.append(btn(n,()=>ouvrir(n,choix))));return z}
+function bloc(titre,icone,...contenu){const s=el("section","","bloc"),h=el("h2"),i=el("i",icone);i.setAttribute("aria-hidden","true");h.append(i,titre);s.append(h,...contenu);box.append(s)}
+const populaires="Abidjan,Bouaké,Daloa,Divo,San-Pédro,Yamoussoukro,Anyama,Korhogo,Abengourou,Aboisso,Agboville".split(",")
+.map(n=>[n,n==="Abidjan"?communes:toutes.filter(v=>v.nom===n)]).filter(x=>x[1].length);
+bloc("Endroits populaires","★",puces(populaires,true));
+bloc("Communes d'Abidjan","🏙",puces(communes.map(v=>[v.nom,[v]])));
+const regions=[];
+groupes.slice(1).forEach(g=>regions.push(el("h3",g.nom.replace(/^Région /,"")),puces(g.villes.map(v=>[v.nom,[v]]))));
+bloc("Régions","📍",...regions);
+$("list").after(box);
+const old=draw;
+draw=()=>{old();box.hidden=!!(f||sub||$("q").value||$("menu").style.display==="none")};
+const charger=load;
+load=async()=>{await charger();if(attente&&user){const a=attente;attente=null;publier(a.ville,a.cat)}};
+draw();
+})();
+</script>
 </html>
