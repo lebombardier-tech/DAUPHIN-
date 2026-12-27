@@ -21,6 +21,10 @@ button{background:var(--blue);color:#fff;border:0;font-weight:600}
 .card{background:#fff;border:1px solid var(--line);border-radius:14px;padding:13px;margin-bottom:10px}
 .top{border:2px solid var(--gold)}.tag{background:var(--gold);color:#222;border-radius:6px;padding:1px 7px;font-size:.75rem;font-weight:700}
 .gold{background:var(--gold);color:#222}[hidden]{display:none!important}
+.faux{border:2px solid #dc2626!important;outline:2px solid #dc2626!important;border-radius:10px;animation:clignote .9s steps(1) infinite}
+label.faux{display:block;padding:8px;margin-bottom:8px}
+@keyframes clignote{0%{background-color:#fecaca}50%{background-color:#fff;border-color:#fff;outline-color:#fecaca}}
+#aerr{color:#dc2626;font-weight:700}#atitre{display:block;margin-bottom:8px;font-size:1.15rem}
 img{width:100%;max-height:260px;object-fit:cover;border-radius:10px;margin:6px 0}
 </style>
 </head>
@@ -33,13 +37,21 @@ img{width:100%;max-height:260px;object-fit:cover;border-radius:10px;margin:6px 0
 <div id="espaces" class="grid two" hidden></div>
 <div id="services" class="grid two"></div>
 <button id="open" class="gold">+ Publier une annonce</button>
-<form id="auth" class="card" hidden>
+<form id="auth" class="card" hidden novalidate>
+<b id="atitre">Se connecter</b>
+<div id="coord" hidden>
+<input id="nom" placeholder="Nom" maxlength="40" autocomplete="family-name">
+<input id="prenoms" placeholder="Prénoms" maxlength="60" autocomplete="given-name">
+<input id="ctel" type="tel" placeholder="Téléphone (10 chiffres)" maxlength="20" autocomplete="tel">
+<select id="cville" aria-label="Ville ou commune"></select>
+</div>
 <input id="email" type="email" placeholder="Adresse e-mail" required>
 <input id="mdp" type="password" placeholder="Mot de passe (8 caractères minimum)" minlength="8" required>
-<label><input id="ok" type="checkbox" style="width:auto"> Pour créer un compte : j'ai 18 ans ou plus et j'accepte les règles.</label>
+<label id="lok" hidden><input id="ok" type="checkbox" style="width:auto"> J'ai 18 ans ou plus et j'accepte les <a href="conditions.html">règles</a>.</label>
 <p><small>Interdits : mineurs, offres sexuelles payantes, nudité, arnaques, photos d'autrui sans accord.</small></p>
-<button value="in">Se connecter</button>
-<button value="up">Créer un compte</button>
+<p id="aerr" role="alert" hidden></p>
+<button id="bin" value="in">Se connecter</button>
+<button id="bup" value="up">Créer un compte</button>
 </form>
 <form id="form" class="card" hidden>
 <input id="titre" placeholder="Titre" required minlength="3" maxlength="70">
@@ -149,12 +161,41 @@ $("q").oninput=()=>draw();
 $("open").onclick=()=>{if(!user)return besoinCompte();$("form").hidden=!$("form").hidden;
 if(!$("form").hidden){if(cats.includes(f))$("cat").value=f;majType();$("form").scrollIntoView({behavior:"smooth"})}};
 $("compte").onclick=()=>{if(user)return sb.auth.signOut();$("auth").hidden=!$("auth").hidden;if(!$("auth").hidden)$("auth").scrollIntoView({behavior:"smooth"})};
-$("auth").onsubmit=async e=>{e.preventDefault();const up=e.submitter?.value==="up";
-if(up&&!$("ok").checked)return say("Cochez la case 18 ans et règles.");
-const c={email:$("email").value.trim(),password:$("mdp").value};
+let inscription=false;
+$("cville").innerHTML=$("ville").innerHTML;
+function rouge(c){(c.type==="checkbox"?c.closest("label"):c).classList.add("faux")}
+function propre(){$("auth").querySelectorAll(".faux").forEach(x=>x.classList.remove("faux"));$("aerr").hidden=true}
+function modeAuth(up){inscription=up;propre();$("coord").hidden=$("lok").hidden=!up;
+$("atitre").textContent=up?"Créer un compte":"Se connecter";
+$("bin").textContent=up?"J'ai déjà un compte":"Se connecter";$("bin").type=up?"button":"submit";
+$("bup").textContent=up?"Valider mon inscription":"Créer un compte";$("bup").type=up?"submit":"button";
+$("bin").className=up?"gold":""}
+$("bup").type="button";
+$("bup").addEventListener("click",e=>{if(!inscription){e.preventDefault();modeAuth(true);$("auth").scrollIntoView({behavior:"smooth"})}});
+$("bin").addEventListener("click",e=>{if(inscription){e.preventDefault();modeAuth(false)}});
+const tel10=v=>/^(\+225|00225)?\d{10}$/.test(v.replace(/[\s.\-]/g,""));
+$("auth").onsubmit=async e=>{e.preventDefault();const up=inscription;propre();
+const v=i=>$(i).value.trim();
+const regles=[["email",/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v("email"))],["mdp",up?$("mdp").value.length>=8:$("mdp").value!==""]];
+if(up)regles.unshift(["nom",v("nom").length>=2],["prenoms",v("prenoms").length>=2],["ctel",tel10(v("ctel"))],["cville",v("cville")!==""]),regles.push(["ok",$("ok").checked]);
+const faux=regles.filter(r=>!r[1]).map(r=>$(r[0]));
+if(faux.length){faux.forEach(rouge);$("aerr").textContent=up&&!$("ok").checked?"Inscription refusée : cochez « 18 ans ou plus » et corrigez les cases en rouge.":"Corrigez les cases en rouge.";$("aerr").hidden=false;
+faux[0].focus({preventScroll:true});faux[0].scrollIntoView({behavior:"smooth",block:"center"});return}
+const c={email:v("email"),password:$("mdp").value};
+if(up)c.options={data:{nom:v("nom"),prenoms:v("prenoms"),telephone:v("ctel"),ville:v("cville"),majeur:true}};
 const r=up?await sb.auth.signUp(c):await sb.auth.signInWithPassword(c);
+if(r.error){$("aerr").textContent="Erreur : "+r.error.message;$("aerr").hidden=false;if(!up){rouge($("email"));rouge($("mdp"))}}
 say(r.error?"Erreur : "+r.error.message:up&&!r.data.session?"Vérifiez votre e-mail pour confirmer le compte.":"Bienvenue !");
-if(!r.error)e.target.reset()};
+if(!r.error){e.target.reset();modeAuth(false)}};
+/* Cases mal remplies (tous les formulaires) : rouge clignotant jusqu'à correction */
+document.addEventListener("invalid",e=>{e.preventDefault();const c=e.target;rouge(c);
+if(c.form&&c.form.querySelector(":invalid")===c){c.focus({preventScroll:true});c.scrollIntoView({behavior:"smooth",block:"center"})}},true);
+function corrige(e){const c=e.target;if(!c.matches("input,select,textarea"))return;
+if(c.form&&c.form.id!=="auth"&&(c.required||c.type==="tel")){const t=c.value.trim();
+const mauvais=(c.value&&!t)||(c.type==="tel"&&t&&!/^\+?\d{8,15}$/.test(t.replace(/[\s.\-]/g,"")));
+c.setCustomValidity(mauvais?"Case mal remplie":"")}
+(c.type==="checkbox"?c.closest("label"):c)?.classList.remove("faux")}
+document.addEventListener("input",corrige,true);document.addEventListener("change",corrige,true);
 async function shrink(file){const b=await createImageBitmap(file),k=Math.min(1,1000/Math.max(b.width,b.height)),c=document.createElement("canvas");c.width=b.width*k;c.height=b.height*k;c.getContext("2d").drawImage(b,0,0,c.width,c.height);return new Promise(r=>c.toBlob(r,"image/jpeg",.75))}
 $("form").onsubmit=async e=>{e.preventDefault();$("envoi").disabled=true;say("Envoi en cours…");
 try{let photo=null;const file=$("photo").files[0];
