@@ -36,7 +36,10 @@ label.faux{display:flex;padding:4px}
 .petit input{width:16px;height:16px;margin:0;padding:0;flex:none}
 @keyframes clignote{0%{background-color:#fecaca}50%{background-color:#fff;border-color:#fff;outline-color:#fecaca}}
 #aerr{color:#dc2626;font-weight:700}#atitre{display:block;margin-bottom:8px;font-size:1.15rem}
-a.appel{display:inline-block;padding:8px 14px;border-radius:10px;background:#15803d;color:#fff;font-weight:700;text-decoration:none}
+a.appel{display:inline-block;padding:4px 0;color:var(--ink);font-weight:700;text-decoration:underline;text-decoration-color:#15803d;text-decoration-thickness:3px;text-underline-offset:5px}
+.actions{display:flex;gap:24px;margin:4px 0 8px}
+.card button.lien{width:auto;margin:0;padding:6px 0;background:none;border:0;color:var(--blue);font-size:.9rem}
+.card button.une{padding:5px 10px;font-size:.82rem;border-radius:8px}
 img{width:100%;max-height:260px;object-fit:cover;border-radius:10px;margin:6px 0}
 </style>
 </head>
@@ -162,8 +165,7 @@ l.forEach(c=>{const z=el("div","","card");z.append(el("b",c.nom),appel(c.tel),el
 const t=()=>sb.from("annonces"),m=v=>t().update(v).eq("id",a.id);
 if(admin){if(flags[a.id])d.append(el("p","🚩 Signalements : "+flags[a.id]));
 d.append(btn("✅ Approuver",()=>act(m({statut:"approuvee"}),"Annonce approuvée.")),btn("⛔ Refuser",()=>act(m({statut:"refusee"}),"Annonce refusée.")),...(mine?[]:[btn(a.top?"Retirer de la une":"⭐ Offrir la une (admin)",()=>act(m({top:!a.top}),"C'est fait."),"gold")]))}
-if(mine||admin)d.append(btn("✏️ Modifier",()=>modifier(a)));
-if(mine||admin)d.append(btn("Supprimer",async()=>{if(a.photo)await sb.storage.from("photos").remove([a.photo]);act(t().delete().eq("id",a.id),"Annonce supprimée.")}));
+if(mine||admin){const z=el("div","","actions");z.append(btn("✏️ Modifier",()=>modifier(a),"lien"),btn("🗑️ Supprimer",async()=>{if(!confirm("Supprimer cette annonce ?"))return;if(a.photo)await sb.storage.from("photos").remove([a.photo]);act(t().delete().eq("id",a.id),"Annonce supprimée.")},"lien"));d.append(z)}
 else if(user)d.append(btn("🚩 Signaler",async()=>{const x=await sb.from("signalements").insert({annonce_id:a.id});say(x.error?"Signalement non envoyé (peut-être déjà fait).":"Merci, annonce signalée.")}));
 return d}
 
@@ -612,7 +614,7 @@ if(user&&a.user_id===user.id&&a.statut!=="refusee"&&!a.une){
 const ok=a.statut==="approuvee";
 z.append(btn("⭐ Mettre à la une : 1 100 F (3 jours)",()=>{if(ok)return payer("une",a);
 fen("Mettre à la une","<p>Votre annonce doit d'abord être validée. Ensuite, vous pourrez la mettre à la une pour 1 100 F. Vous pouvez déjà recharger votre portefeuille.</p>");
-d.lastChild.before(btn("👛 Mon portefeuille",()=>portefeuille()))},"gold"));
+d.lastChild.before(btn("👛 Mon portefeuille",()=>portefeuille()))},"gold une"));
 if(ok&&actives.some(o=>o.user_id===user.id&&o.offre!=="une"))z.append(btn("Utiliser une mise à la une incluse",async()=>{
 const x=await sb.rpc("utiliser_une",{aid:String(a.id)});if(x.error)return alert(x.error.message);say("Votre annonce est à la une pour 3 jours.");await load()}))}
 return z};
