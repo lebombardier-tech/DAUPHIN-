@@ -387,14 +387,13 @@ const WA="https://wa.me/2250151611414";
 const contact='<p><a href="'+WA+'" target="_blank" rel="noopener">Nous écrire sur WhatsApp</a></p>';
 const PAGES={
 "A propos de nous":"<p>Dauphin Ivoire est une application de petites annonces et de services en Côte d'Ivoire.</p>",
-"Respect de la vie privée":"<p>Nous enregistrons votre adresse e-mail et ce que vous envoyez : annonces, photos, numéro de contact, candidatures et signalements. Le numéro indiqué dans une annonce est visible.</p><p><a href='conditions.html'>Lire les conditions et la confidentialité</a></p>",
+"Respect de la vie privée":"<p>Nous enregistrons votre adresse e-mail et ce que vous envoyez : annonces, photos, numéro de contact, candidatures, messages et signalements. Le numéro indiqué dans une annonce est visible.</p><p><a href='conditions.html'>Lire les conditions et la confidentialité</a></p>",
 "Centre de Sécurité":"<p>Une annonce suspecte ? Connectez-vous et touchez « Signaler » sur l'annonce, ou contactez-nous.</p>"+contact,
 "Conseils de Sécurité":"<ul><li>Ne payez jamais à l'avance.</li><li>Rencontrez la personne dans un lieu public.</li><li>Prévenez un proche.</li><li>Ne donnez jamais votre mot de passe ni un code reçu par SMS.</li></ul>",
 "Aide":"<ul><li><b>Publier :</b> créez un compte, puis touchez « Poster ».</li><li><b>Validation :</b> chaque annonce est vérifiée avant d'être visible.</li><li><b>Supprimer :</b> ouvrez « Mes annonces ».</li></ul>"+contact,
 "Contact":contact,
 "Langage simplifié et Accessibilité":"<p>Vous pouvez agrandir le texte avec deux doigts ou dans les réglages de votre téléphone. Une difficulté ? Écrivez-nous.</p>"+contact,
 "Faites la promotion de votre annonce !":"<p>Pour mettre votre annonce « À la une », contactez-nous.</p>"+contact,
-"Compte Premium":"<p>Le compte Premium arrive bientôt.</p>",
 "International":"<p>Dauphin Ivoire est pour le moment disponible en Côte d'Ivoire.</p>",
 "Devenir partenaire":"<p>Vous souhaitez travailler avec nous ? Contactez-nous.</p>"+contact};
 const d=document.createElement("dialog");d.id="dfen";document.body.append(d);
@@ -405,20 +404,62 @@ function marque(n){[...nav.children].forEach((b,i)=>b.setAttribute("aria-current
 function accueil(){mine=false;f="";sub="";$("q").value="";$("form").hidden=true;say("");marque(0);draw();scrollTo({top:0,behavior:"smooth"})}
 function mesAnnonces(){if(!user)return besoinCompte();mine=true;$("form").hidden=true;say("");marque(1);draw();scrollTo({top:0,behavior:"smooth"})}
 function poster(){if(!user)return besoinCompte();if(mine)accueil();$("form").hidden=false;if(cats.includes(f))$("cat").value=f;majType();$("form").scrollIntoView({behavior:"smooth"})}
-function messages(){fen("Messages","<p>La messagerie arrive bientôt. Pour le moment, contactez l'annonceur au numéro indiqué sur l'annonce.</p>")}
+function premium(){
+fen("Compte Premium","<p>Pour connaître les avantages et le prix, envoyez-nous votre demande. Nous vous répondons sur WhatsApp.</p><p><a target='_blank' rel='noopener'>Demander le compte Premium</a></p>");
+d.querySelector("a").href=WA+"?text="+encodeURIComponent("Bonjour, je souhaite le compte Premium Dauphin Ivoire."+(user?" Mon e-mail : "+user.email:""))}
+let minuteur;
+d.addEventListener("close",()=>{if(!d.open)clearInterval(minuteur)});
+const titreDe=id=>{const a=ads.find(a=>String(a.id)===id);return a?a.titre:"Annonce retirée"};
+async function lire(){return await sb.from("messages").select("*").order("cree_le",{ascending:true}).limit(1000)}
+const absent="<p>La messagerie n'est pas encore activée.</p>";
+async function messages(){
+if(!user)return besoinCompte();
+clearInterval(minuteur);if(d.open)d.close();
+const r=await lire();if(r.error)return fen("Messages",absent);
+fen("Messages","");const fermer=d.lastChild,conv=new Map();
+r.data.forEach(m=>{const autre=m.expediteur===user.id?m.destinataire:m.expediteur;conv.set(m.annonce_id+"|"+autre,{id:m.annonce_id,autre,m})});
+[...conv.values()].sort((x,y)=>y.m.cree_le.localeCompare(x.m.cree_le)).forEach(c=>{
+const b=btn("",()=>fil(c.id,c.autre));b.append(el("b",titreDe(c.id)),el("div",(c.m.expediteur===user.id?"Vous : ":"")+c.m.texte.slice(0,60)));fermer.before(b)});
+if(!conv.size)fermer.before(el("p","Aucun message. Pour écrire, touchez « Envoyer un message » sur une annonce."))}
+async function fil(id,autre){
+clearInterval(minuteur);if(d.open)d.close();
+fen(titreDe(id),"");const fermer=d.lastChild;
+const zone=el("div"),form=el("form"),champ=el("textarea"),envoyer=el("button","Envoyer"),etat=el("p");
+champ.required=true;champ.maxLength=600;champ.rows=3;champ.placeholder="Votre message";
+form.append(champ,envoyer,etat);fermer.before(zone,form,btn("← Tous les messages",messages));
+let vu=-1;
+async function maj(){const r=await lire();if(r.error){etat.textContent="La messagerie n'est pas disponible pour le moment.";return}
+const l=r.data.filter(m=>m.annonce_id===id&&(m.expediteur===autre||m.destinataire===autre));
+if(l.length===vu)return;vu=l.length;
+zone.replaceChildren(...l.map(m=>{const moi=m.expediteur===user.id,p=el("p",m.texte);
+p.style.cssText="white-space:pre-wrap;padding:8px 12px;border-radius:12px;margin:6px 0;background:"+(moi?"#d6eef7;margin-left:15%":"#eee;margin-right:15%");return p}));
+zone.lastChild?.scrollIntoView({block:"nearest"})}
+form.onsubmit=async e=>{e.preventDefault();const texte=champ.value.trim();if(!texte)return;envoyer.disabled=true;
+const r=await sb.from("messages").insert({annonce_id:id,destinataire:autre,texte});envoyer.disabled=false;
+if(r.error){etat.textContent="Message non envoyé. Réessayez.";return}
+champ.value="";etat.textContent="";maj()};
+await maj();minuteur=setInterval(maj,8000)}
+const carteAvant=carte;
+carte=a=>{const z=carteAvant(a);
+if(a.statut==="approuvee"&&!(user&&a.user_id===user.id))z.append(btn("✉️ Envoyer un message",()=>user?fil(String(a.id),a.user_id):besoinCompte()));
+return z};
 function monDauphin(){
 fen("Mon Dauphin","");const fermer=d.lastChild;
+if(user)fermer.before(el("p",user.email));
 const ajoute=(t,fn)=>fermer.before(btn(t,()=>{d.close();fn()}));
-ajoute(user?"Se déconnecter":"Se connecter / Créer un compte",()=>{if(user)return $("compte").click();besoinCompte()});
-if(user){ajoute("Mes annonces",mesAnnonces);
-ajoute("Changer mon mot de passe",()=>{const c=[...document.querySelectorAll("main button")].find(x=>x.textContent==="Changer mon mot de passe");if(c)c.click()})}
-ajoute("Conditions d'utilisation",()=>location.href="conditions.html")}
+if(user){ajoute("Mes annonces",mesAnnonces);ajoute("Messages",messages)}
+ajoute("Publier une annonce",poster);
+ajoute("Compte Premium",premium);
+if(user)ajoute("Changer mon mot de passe",()=>{const c=[...document.querySelectorAll("main button")].find(x=>x.textContent==="Changer mon mot de passe");if(c)c.click()});
+ajoute("Contacter l'assistance",()=>fen("Contact",contact));
+ajoute("Conditions d'utilisation",()=>location.href="conditions.html");
+ajoute(user?"Se déconnecter":"Se connecter / Créer un compte",()=>{if(user)return $("compte").click();besoinCompte()})}
 [["fa-house","Accueil",accueil],["fa-layer-group","Mes annonces",mesAnnonces],["fa-circle-plus","Poster",poster,"poster"],["fa-comments","Messages",messages],["fa-bars","Mon Dauphin",monDauphin]].forEach(([ic,t,fn,c])=>{
 const b=btn("",fn,c),i=el("i","","fa-solid "+ic);i.setAttribute("aria-hidden","true");b.append(i,t);nav.append(b)});
 const pied=document.createElement("footer");pied.id="dpied";
 const pub=btn("",poster);pub.id="dpub";pub.append(el("span","Publier une annonce"),el("span","▸"));
 const cols=el("div");cols.id="dcols";
-const page=t=>btn(t,()=>fen(t,PAGES[t]));
+const page=t=>btn(t,()=>t==="Compte Premium"?premium():fen(t,PAGES[t]));
 function colonne(titre,items){const c=el("div");c.append(el("h2",titre),...items);cols.append(c)}
 const cond=el("a","Conditions d’utilisation");cond.href="conditions.html";
 colonne("Informations",[page("A propos de nous"),cond,...["Respect de la vie privée","Centre de Sécurité","Conseils de Sécurité","Aide","Contact","Langage simplifié et Accessibilité"].map(page)]);
