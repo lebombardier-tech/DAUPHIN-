@@ -440,7 +440,6 @@ const carteAvant=carte;
 carte=a=>{const z=carteAvant(a);
 if(a.statut==="approuvee"&&!(user&&a.user_id===user.id))z.append(btn("✉️ Envoyer un message",()=>user?fil(String(a.id),a.user_id):besoinCompte()));
 return z};
-const TITULAIRE="Sery Bouazo Simon Pierre Roméo";
 /* Ajoutez MTN ici : ["MTN MoMo","05XXXXXXXX"] */
 const COMPTES=[["Wave","0797389094"],["Orange Money","0797389094"],["Moov Money","0151611414"]];
 const OFFRES={une:["À la une (3 jours)","1 100 F","Votre annonce en tête de liste pendant 3 jours."],
@@ -449,27 +448,42 @@ vip:["VIP (1 mois)","8 200 F","Badge 👑 VIP, 5 mises à la une par mois et aff
 let actives=[];
 function premium(){
 fen("Comptes Premium et VIP","");const fermer=d.lastChild;
+if(user)fermer.before(btn("👛 Mon portefeuille",portefeuille));
 ["premium","vip"].forEach(k=>{const [nom,prix,info]=OFFRES[k];const z=el("div","","card");
 z.append(el("b",nom+" : "+prix),el("p",info),btn("Choisir",()=>payer(k)));fermer.before(z)});
 if(user)fermer.before(btn("Mes paiements",mesPaiements))}
-function payer(offre,a){
+const F=n=>n.toLocaleString("fr-FR")+" F";
+async function payer(offre,a){
 if(!user){d.close();return besoinCompte()}
-if(d.open)d.close();const [nom,prix,info]=OFFRES[offre];
-fen(nom+" : "+prix,"");const fermer=d.lastChild;
-const form=el("form"),moyen=el("select"),num=el("p"),ref=el("input"),envoi=el("button","J'ai payé, envoyer"),etat=el("p");
+const r=await sb.rpc("solde");if(d.open)d.close();
+const [nom,prix,info]=OFFRES[offre];fen(nom+" : "+prix,"");const fermer=d.lastChild;
+if(r.error)return fermer.before(el("p","Le portefeuille n'est pas encore activé."));
+const etat=el("p"),ok=btn("Payer "+prix+" avec mon portefeuille",async()=>{ok.disabled=true;
+const x=await sb.rpc("acheter",{choix:offre,aid:a?String(a.id):null});
+if(x.error){ok.disabled=false;etat.textContent=x.error.message;return}
+d.close();await load();say("✅ Paiement effectué : "+nom+".");alert("Paiement effectué : "+nom)});
+fermer.before(el("p",info),el("p","Votre solde : "+F(r.data||0)),ok,etat,btn("➕ Recharger mon portefeuille",portefeuille))}
+async function portefeuille(){
+if(!user){if(d.open)d.close();return besoinCompte()}
+const r=await sb.rpc("solde");if(d.open)d.close();
+fen("Mon portefeuille","");const fermer=d.lastChild;
+if(r.error)return fermer.before(el("p","Le portefeuille n'est pas encore activé."));
+const solde=el("h2",F(r.data||0));
+const form=el("form"),montant=el("input"),moyen=el("select"),num=el("p"),ref=el("input"),envoi=el("button","J'ai envoyé l'argent"),etat=el("p");
+montant.type="number";montant.min=500;montant.max=100000;montant.required=true;montant.placeholder="Montant (500 F minimum)";
 COMPTES.forEach(c=>moyen.append(new Option(c[0])));
-const maj=()=>{num.textContent="Envoyez "+prix+" au "+COMPTES[moyen.selectedIndex][1]+" ("+TITULAIRE+")."};moyen.onchange=maj;maj();
+const maj=()=>{num.textContent="Envoyez l'argent au "+COMPTES[moyen.selectedIndex][1]+" ("+moyen.value+")."};moyen.onchange=maj;maj();
 ref.required=true;ref.minLength=4;ref.maxLength=60;ref.placeholder="ID de la transaction (voir le reçu)";
-form.append(el("p",info),el("b","1. Choisissez le moyen de paiement"),moyen,num,
+form.append(el("b","Recharger"),montant,moyen,num,
 btn("Copier le numéro",async()=>{try{await navigator.clipboard.writeText(COMPTES[moyen.selectedIndex][1]);etat.textContent="Numéro copié."}catch(e){}}),
-el("b","2. Après le paiement, indiquez la référence"),ref,envoi,etat,el("small","L'offre est activée après vérification du paiement."));
-form.onsubmit=async e=>{e.preventDefault();envoi.disabled=true;
-const r=await sb.from("paiements").insert({offre,annonce_id:a?String(a.id):null,moyen:moyen.value,reference:ref.value.trim()});
-if(r.error){envoi.disabled=false;etat.textContent=r.error.code==="23505"?"Cette référence a déjà été envoyée.":"Envoi impossible pour le moment. Contactez l'assistance.";return}
+ref,envoi,etat,el("small","Votre solde est crédité après vérification. Il sert uniquement aux services Dauphin Ivoire et n'est pas retirable en espèces."));
+form.onsubmit=async e=>{e.preventDefault();envoi.disabled=true;const somme=Number(montant.value);
+const x=await sb.from("paiements").insert({offre:"recharge",montant:somme,moyen:moyen.value,reference:ref.value.trim()});
+if(x.error){envoi.disabled=false;etat.textContent=x.error.code==="23505"?"Cette référence a déjà été envoyée.":"Envoi impossible. Contactez l'assistance.";return}
 const l=el("a","Prévenir sur WhatsApp");l.target="_blank";l.rel="noopener";
-l.href=WA+"?text="+encodeURIComponent("Bonjour, j'ai payé "+prix+" ("+nom+") par "+moyen.value+". Référence : "+ref.value.trim()+". Mon e-mail : "+user.email);
-form.replaceChildren(el("p","✅ Paiement envoyé. Nous allons le vérifier."),l)};
-fermer.before(form)}
+l.href=WA+"?text="+encodeURIComponent("Bonjour, j'ai envoyé "+F(somme)+" par "+moyen.value+". Référence : "+ref.value.trim()+". Mon e-mail : "+user.email);
+form.replaceChildren(el("p","✅ Demande envoyée. Nous allons la vérifier."),l)};
+fermer.before(solde,form,btn("Mon historique",mesPaiements))}
 const ETATS={attente:"⏳ En vérification",valide:"✅ Validé",refuse:"⛔ Refusé"};
 async function mesPaiements(){listePaiements(false)}
 async function listePaiements(gestion){
@@ -479,7 +493,7 @@ q=gestion?q.eq("statut","attente"):q.eq("user_id",user.id);
 const r=await q.order("cree_le",{ascending:false}).limit(100);
 if(r.error)return fermer.before(el("p","Les paiements ne sont pas encore activés."));
 if(!r.data.length)fermer.before(el("p","Aucun paiement."));
-r.data.forEach(p=>{const z=el("div","","card");const [nom,prix]=OFFRES[p.offre];
+r.data.forEach(p=>{const z=el("div","","card");const nom=p.offre==="recharge"?"Recharge":OFFRES[p.offre][0],prix=p.offre==="recharge"?F(p.montant):OFFRES[p.offre][1];
 z.append(el("b",nom+" : "+(p.moyen==="Abonnement"?"inclus":prix)),el("p",p.moyen+" · "+p.reference),el("small",new Date(p.cree_le).toLocaleString("fr-FR")+(gestion?" · "+p.email:" · "+ETATS[p.statut])));
 if(gestion){const decider=async ok=>{if(ok&&!confirm("Avez-vous bien reçu "+prix+" avec la référence "+p.reference+" ?"))return;
 const x=await sb.rpc("decider_paiement",{pid:p.id,ok});if(x.error)return alert("Erreur : "+x.error.message);await load();listePaiements(true)};
@@ -508,6 +522,7 @@ const ajoute=(t,fn)=>fermer.before(btn(t,()=>{d.close();fn()}));
 if(user){ajoute("Mes annonces",mesAnnonces);ajoute("Messages",messages)}
 ajoute("Publier une annonce",poster);
 ajoute("Comptes Premium et VIP",premium);
+if(user)ajoute("👛 Mon portefeuille",portefeuille);
 if(user)ajoute("Mes paiements",mesPaiements);
 if(admin)ajoute("💰 Paiements à valider",()=>listePaiements(true));
 if(user)ajoute("Changer mon mot de passe",()=>{const c=[...document.querySelectorAll("main button")].find(x=>x.textContent==="Changer mon mot de passe");if(c)c.click()});
