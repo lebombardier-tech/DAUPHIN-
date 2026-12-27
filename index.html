@@ -536,9 +536,9 @@ return z};
 /* Lien de paiement Wave Business, à coller entre les guillemets quand vous l'aurez */
 const LIEN_WAVE="";
 const COMPTES=[["Wave","0797389094"],["Orange Money","0797389094"],["Moov Money","0151611414"]];
-const OFFRES={une:["À la une (3 jours)","1 100 F","Votre annonce en tête de liste pendant 3 jours."],
-premium:["Premium (1 mois)","4 600 F","Badge ⭐ Premium et 2 mises à la une par mois."],
-vip:["VIP (1 mois)","8 200 F","Badge 👑 VIP, 5 mises à la une par mois et affichage en premier."]};
+const OFFRES={une:["À la une (3 jours)","1 100 F","Votre annonce à l'accueil et en tête de liste pendant 3 jours."],
+premium:["Premium (1 mois)","4 600 F","Vos annonces visibles à l'accueil, badge ⭐ Premium et 2 mises à la une par mois."],
+vip:["VIP (1 mois)","8 200 F","Vos annonces visibles à l'accueil et en premier, badge 👑 VIP et 5 mises à la une par mois."]};
 let actives=[];
 function premium(){
 fen("Comptes Premium et VIP","");const fermer=d.lastChild;
@@ -789,6 +789,19 @@ const old=draw;
 draw=()=>{old();box.hidden=!!(f||sub||$("q").value||$("menu").style.display==="none")};
 const charger=load;
 load=async()=>{await charger();if(attente&&user){const a=attente;attente=null;publier(a.ville,a.cat)}};
+draw();
+})();
+</script>
+<script>
+/* Accueil : uniquement les annonces payantes (à la une, Premium, VIP) */
+(()=>{
+const z=document.createElement("section");z.id="vedettes";z.hidden=true;$("cats").before(z);
+const old=draw;
+draw=()=>{old();
+const accueil=!(f||sub||$("q").value||$("menu").style.display==="none");
+const l=accueil?ads.filter(a=>a.statut==="approuvee"&&(a.top||a.vip||a.premium)&&(user||!isR(a.cat))):[];
+z.hidden=!l.length;
+z.replaceChildren(...(l.length?[el("h2","⭐ Annonces à la une"),...l.map(carte)]:[]))};
 draw();
 })();
 </script>
