@@ -455,6 +455,24 @@ if(user)fermer.before(btn("👛 Mon portefeuille",()=>portefeuille()));
 z.append(el("b",nom+" : "+prix),el("p",info),btn("Choisir",()=>payer(k)));fermer.before(z)});
 if(user)fermer.before(btn("Mes paiements",mesPaiements))}
 const F=n=>n.toLocaleString("fr-FR")+" F";
+function direct(offre,a){
+if(d.open)d.close();const [nom,prix]=OFFRES[offre],somme=Number(prix.replace(/\D/g,""));
+fen("Payer par mobile money","");const fermer=d.lastChild;
+const form=el("form"),moyen=el("select"),num=el("p"),ref=el("input"),envoi=el("button","J'ai payé, envoyer"),etat=el("p");
+COMPTES.forEach(c=>moyen.append(new Option(c[0])));
+const maj=()=>{num.textContent="Envoyez "+prix+" au "+COMPTES[moyen.selectedIndex][1]+" ("+moyen.value+")."};moyen.onchange=maj;maj();
+ref.required=true;ref.minLength=4;ref.maxLength=60;ref.placeholder="ID de la transaction (voir le reçu)";
+const wave=el("a","Payer avec Wave");wave.href=LIEN_WAVE;wave.target="_blank";wave.rel="noopener";wave.hidden=!LIEN_WAVE;
+form.append(el("b",nom+" : "+prix),moyen,wave,num,
+btn("Copier le numéro",async()=>{try{await navigator.clipboard.writeText(COMPTES[moyen.selectedIndex][1]);etat.textContent="Numéro copié."}catch(e){}}),
+ref,envoi,etat,el("small","Le service est activé dès que le paiement est vérifié."));
+form.onsubmit=async e=>{e.preventDefault();envoi.disabled=true;
+const x=await sb.from("paiements").insert({offre,annonce_id:a?String(a.id):null,montant:somme,moyen:moyen.value,reference:ref.value.trim()});
+if(x.error){envoi.disabled=false;etat.textContent=x.error.code==="23505"?"Cette référence a déjà été envoyée.":"Envoi impossible. Contactez l'assistance.";return}
+const l=el("a","Prévenir sur WhatsApp");l.target="_blank";l.rel="noopener";
+l.href=WA+"?text="+encodeURIComponent("Bonjour, j'ai payé "+prix+" ("+nom+") par "+moyen.value+". Référence : "+ref.value.trim()+". Mon e-mail : "+user.email);
+form.replaceChildren(el("p","✅ Paiement envoyé. Nous allons le vérifier."),l)};
+fermer.before(form)}
 async function payer(offre,a){
 if(!user){d.close();return besoinCompte()}
 const r=await sb.rpc("solde");if(d.open)d.close();
@@ -464,7 +482,7 @@ const etat=el("p"),ok=btn("Payer "+prix+" avec mon portefeuille",async()=>{ok.di
 const x=await sb.rpc("acheter",{choix:offre,aid:a?String(a.id):null});
 if(x.error){ok.disabled=false;etat.textContent=x.error.message;return}
 d.close();await load();say("✅ Paiement effectué : "+nom+".");alert("Paiement effectué : "+nom)});
-fermer.before(el("p",info),el("p","Votre solde : "+F(r.data||0)),ok,etat,btn("➕ Envoyer "+prix+" par mobile money",()=>portefeuille(Number(prix.replace(/\D/g,"")))))}
+fermer.before(el("p",info),el("p","Votre solde : "+F(r.data||0)),ok,etat,btn("📲 Payer par Wave, Orange ou Moov",()=>direct(offre,a)),btn("➕ Recharger mon portefeuille",()=>portefeuille()))}
 async function portefeuille(somme0){
 if(!user){if(d.open)d.close();return besoinCompte()}
 const r=await sb.rpc("solde");if(d.open)d.close();
@@ -533,6 +551,8 @@ else if(mes.length)z.append(choix,btn("Payer",()=>payer(k,mes.find(a=>String(a.i
 else z.append(el("p","Il vous faut d'abord une annonce validée."));
 fermer.before(z)});
 fermer.before(btn("🧾 Historique des paiements",mesPaiements))}
+const valider=btn("💰 Paiements à valider",()=>listePaiements(true),"gold");valider.hidden=true;$("q").before(valider);
+const dessiner=draw;draw=()=>{dessiner();valider.hidden=!(user&&admin)};
 function monDauphin(){
 fen("Mon Dauphin","");const fermer=d.lastChild;
 if(user)fermer.before(el("p",user.email));
