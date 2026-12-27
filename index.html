@@ -455,27 +455,7 @@ if(user)fermer.before(btn("👛 Mon portefeuille",()=>portefeuille()));
 z.append(el("b",nom+" : "+prix),el("p",info),btn("Choisir",()=>payer(k)));fermer.before(z)});
 if(user)fermer.before(btn("Mes paiements",mesPaiements))}
 const F=n=>n.toLocaleString("fr-FR")+" F";
-function payerUne(a){
-if(!user)return besoinCompte();
-if(d.open)d.close();fen("Mettre à la une : 1 100 F (3 jours)","");const fermer=d.lastChild;
-const form=el("form"),montant=el("input"),moyen=el("select"),num=el("p"),ref=el("input"),envoi=el("button","J'ai payé, envoyer"),etat=el("p");
-montant.type="number";montant.min=1100;montant.max=100000;montant.required=true;montant.placeholder="Somme à payer (1100 F)";
-COMPTES.forEach(c=>moyen.append(new Option(c[0])));
-const maj=()=>{num.textContent="Envoyez l'argent au "+COMPTES[moyen.selectedIndex][1]+" ("+moyen.value+")."};moyen.onchange=maj;maj();
-ref.required=true;ref.minLength=4;ref.maxLength=60;ref.placeholder="ID de la transaction (voir le reçu)";
-const wave=el("a","Payer avec Wave");wave.href=LIEN_WAVE;wave.target="_blank";wave.rel="noopener";wave.hidden=!LIEN_WAVE;
-form.append(el("p","Annonce : "+a.titre),el("b","1. Somme à payer"),montant,el("b","2. Moyen de paiement"),moyen,wave,num,
-btn("Copier le numéro",async()=>{try{await navigator.clipboard.writeText(COMPTES[moyen.selectedIndex][1]);etat.textContent="Numéro copié."}catch(e){}}),
-el("b","3. Référence du paiement"),ref,envoi,etat,el("small","L'annonce passe à la une après vérification du paiement."));
-form.onsubmit=async e=>{e.preventDefault();envoi.disabled=true;const somme=Number(montant.value);
-const x=await sb.from("paiements").insert({offre:"une",annonce_id:String(a.id),montant:somme,moyen:moyen.value,reference:ref.value.trim()});
-if(x.error){envoi.disabled=false;etat.textContent=x.error.code==="23505"?"Cette référence a déjà été envoyée.":"Envoi impossible. Contactez l'assistance.";return}
-const l=el("a","Prévenir sur WhatsApp");l.target="_blank";l.rel="noopener";
-l.href=WA+"?text="+encodeURIComponent("Bonjour, j'ai payé "+F(somme)+" par "+moyen.value+" pour mettre à la une : "+a.titre+". Référence : "+ref.value.trim()+". Mon e-mail : "+user.email);
-form.replaceChildren(el("p","✅ Paiement envoyé. Nous allons le vérifier."),l)};
-fermer.before(form)}
 async function payer(offre,a){
-if(offre==="une")return payerUne(a);
 if(!user){d.close();return besoinCompte()}
 const r=await sb.rpc("solde");if(d.open)d.close();
 const [nom,prix,info]=OFFRES[offre];fen(nom+" : "+prix,"");const fermer=d.lastChild;
@@ -534,9 +514,12 @@ ads.sort((x,y)=>rang(y)-rang(x));draw()};
 const carteSimple=carte;
 carte=a=>{const z=carteSimple(a);
 if(a.vip||a.premium)z.prepend(el("span",a.vip?"👑 VIP":"⭐ Premium","tag"));
-if(user&&a.user_id===user.id&&a.statut==="approuvee"&&!a.top){
-z.append(btn("⭐ Mettre à la une : 1 100 F (3 jours)",()=>payer("une",a),"gold"));
-if(actives.some(o=>o.user_id===user.id&&o.offre!=="une"))z.append(btn("Utiliser une mise à la une incluse",async()=>{
+if(user&&a.user_id===user.id&&a.statut!=="refusee"&&!a.une){
+const ok=a.statut==="approuvee";
+z.append(btn("⭐ Mettre à la une : 1 100 F (3 jours)",()=>{if(ok)return payer("une",a);
+fen("Mettre à la une","<p>Votre annonce doit d'abord être validée. Ensuite, vous pourrez la mettre à la une pour 1 100 F. Vous pouvez déjà recharger votre portefeuille.</p>");
+d.lastChild.before(btn("👛 Mon portefeuille",()=>portefeuille()))},"gold"));
+if(ok&&actives.some(o=>o.user_id===user.id&&o.offre!=="une"))z.append(btn("Utiliser une mise à la une incluse",async()=>{
 const x=await sb.rpc("utiliser_une",{aid:String(a.id)});if(x.error)return alert(x.error.message);say("Votre annonce est à la une pour 3 jours.");await load()}))}
 return z};
 function payerService(){
