@@ -121,7 +121,7 @@ if(a.cat==="Emploi"&&mine){const l=cands.filter(c=>c.annonce_id===a.id);d.append
 l.forEach(c=>{const z=el("div","","card");z.append(el("b",c.nom),el("p","📞 "+c.tel),el("p",c.message));d.append(z)})}
 const t=()=>sb.from("annonces"),m=v=>t().update(v).eq("id",a.id);
 if(admin){if(flags[a.id])d.append(el("p","🚩 Signalements : "+flags[a.id]));
-d.append(btn("✅ Approuver",()=>act(m({statut:"approuvee"}),"Annonce approuvée.")),btn("⛔ Refuser",()=>act(m({statut:"refusee"}),"Annonce refusée.")),btn(a.top?"Retirer de la une":"⭐ Mettre à la une",()=>act(m({top:!a.top}),"C'est fait."),"gold"))}
+d.append(btn("✅ Approuver",()=>act(m({statut:"approuvee"}),"Annonce approuvée.")),btn("⛔ Refuser",()=>act(m({statut:"refusee"}),"Annonce refusée.")),...(mine?[]:[btn(a.top?"Retirer de la une":"⭐ Offrir la une (admin)",()=>act(m({top:!a.top}),"C'est fait."),"gold")]))}
 if(mine||admin)d.append(btn("Supprimer",async()=>{if(a.photo)await sb.storage.from("photos").remove([a.photo]);act(t().delete().eq("id",a.id),"Annonce supprimée.")}));
 else if(user)d.append(btn("🚩 Signaler",async()=>{const x=await sb.from("signalements").insert({annonce_id:a.id});say(x.error?"Signalement non envoyé (peut-être déjà fait).":"Merci, annonce signalée.")}));
 return d}
@@ -455,7 +455,27 @@ if(user)fermer.before(btn("👛 Mon portefeuille",()=>portefeuille()));
 z.append(el("b",nom+" : "+prix),el("p",info),btn("Choisir",()=>payer(k)));fermer.before(z)});
 if(user)fermer.before(btn("Mes paiements",mesPaiements))}
 const F=n=>n.toLocaleString("fr-FR")+" F";
+function payerUne(a){
+if(!user)return besoinCompte();
+if(d.open)d.close();fen("Mettre à la une : 1 100 F (3 jours)","");const fermer=d.lastChild;
+const form=el("form"),montant=el("input"),moyen=el("select"),num=el("p"),ref=el("input"),envoi=el("button","J'ai payé, envoyer"),etat=el("p");
+montant.type="number";montant.min=1100;montant.max=100000;montant.required=true;montant.placeholder="Somme à payer (1100 F)";
+COMPTES.forEach(c=>moyen.append(new Option(c[0])));
+const maj=()=>{num.textContent="Envoyez l'argent au "+COMPTES[moyen.selectedIndex][1]+" ("+moyen.value+")."};moyen.onchange=maj;maj();
+ref.required=true;ref.minLength=4;ref.maxLength=60;ref.placeholder="ID de la transaction (voir le reçu)";
+const wave=el("a","Payer avec Wave");wave.href=LIEN_WAVE;wave.target="_blank";wave.rel="noopener";wave.hidden=!LIEN_WAVE;
+form.append(el("p","Annonce : "+a.titre),el("b","1. Somme à payer"),montant,el("b","2. Moyen de paiement"),moyen,wave,num,
+btn("Copier le numéro",async()=>{try{await navigator.clipboard.writeText(COMPTES[moyen.selectedIndex][1]);etat.textContent="Numéro copié."}catch(e){}}),
+el("b","3. Référence du paiement"),ref,envoi,etat,el("small","L'annonce passe à la une après vérification du paiement."));
+form.onsubmit=async e=>{e.preventDefault();envoi.disabled=true;const somme=Number(montant.value);
+const x=await sb.from("paiements").insert({offre:"une",annonce_id:String(a.id),montant:somme,moyen:moyen.value,reference:ref.value.trim()});
+if(x.error){envoi.disabled=false;etat.textContent=x.error.code==="23505"?"Cette référence a déjà été envoyée.":"Envoi impossible. Contactez l'assistance.";return}
+const l=el("a","Prévenir sur WhatsApp");l.target="_blank";l.rel="noopener";
+l.href=WA+"?text="+encodeURIComponent("Bonjour, j'ai payé "+F(somme)+" par "+moyen.value+" pour mettre à la une : "+a.titre+". Référence : "+ref.value.trim()+". Mon e-mail : "+user.email);
+form.replaceChildren(el("p","✅ Paiement envoyé. Nous allons le vérifier."),l)};
+fermer.before(form)}
 async function payer(offre,a){
+if(offre==="une")return payerUne(a);
 if(!user){d.close();return besoinCompte()}
 const r=await sb.rpc("solde");if(d.open)d.close();
 const [nom,prix,info]=OFFRES[offre];fen(nom+" : "+prix,"");const fermer=d.lastChild;
@@ -497,7 +517,7 @@ q=gestion?q.eq("statut","attente"):q.eq("user_id",user.id);
 const r=await q.order("cree_le",{ascending:false}).limit(100);
 if(r.error)return fermer.before(el("p","Les paiements ne sont pas encore activés."));
 if(!r.data.length)fermer.before(el("p","Aucun paiement."));
-r.data.forEach(p=>{const z=el("div","","card");const nom=p.offre==="recharge"?"Recharge":OFFRES[p.offre][0],prix=p.offre==="recharge"?F(p.montant):OFFRES[p.offre][1];
+r.data.forEach(p=>{const z=el("div","","card");const nom=p.offre==="recharge"?"Recharge":OFFRES[p.offre][0],prix=p.montant&&p.moyen!=="Portefeuille"?F(p.montant):OFFRES[p.offre]?.[1];
 z.append(el("b",nom+" : "+(p.moyen==="Abonnement"?"inclus":prix)),el("p",p.moyen+" · "+p.reference),el("small",new Date(p.cree_le).toLocaleString("fr-FR")+(gestion?" · "+p.email:" · "+ETATS[p.statut])));
 if(gestion){const decider=async ok=>{if(ok&&!confirm("Avez-vous bien reçu "+prix+" avec la référence "+p.reference+" ?"))return;
 const x=await sb.rpc("decider_paiement",{pid:p.id,ok});if(x.error)return alert("Erreur : "+x.error.message);await load();listePaiements(true)};
@@ -530,9 +550,6 @@ else if(mes.length)z.append(choix,btn("Payer",()=>payer(k,mes.find(a=>String(a.i
 else z.append(el("p","Il vous faut d'abord une annonce validée."));
 fermer.before(z)});
 fermer.before(btn("🧾 Historique des paiements",mesPaiements))}
-const barrePay=el("div","","grid two");
-barrePay.append(btn("💳 Payer un service",payerService),btn("🧾 Historique",()=>user?mesPaiements():besoinCompte()));
-$("q").before(barrePay);
 function monDauphin(){
 fen("Mon Dauphin","");const fermer=d.lastChild;
 if(user)fermer.before(el("p",user.email));
