@@ -387,13 +387,13 @@ const WA="https://wa.me/2250151611414";
 const contact='<p><a href="'+WA+'" target="_blank" rel="noopener">Nous écrire sur WhatsApp</a></p>';
 const PAGES={
 "A propos de nous":"<p>Dauphin Ivoire est une application de petites annonces et de services en Côte d'Ivoire.</p>",
-"Respect de la vie privée":"<p>Nous enregistrons votre adresse e-mail et ce que vous envoyez : annonces, photos, numéro de contact, candidatures, messages et signalements. Le numéro indiqué dans une annonce est visible.</p><p><a href='conditions.html'>Lire les conditions et la confidentialité</a></p>",
+"Respect de la vie privée":"<p>Nous enregistrons votre adresse e-mail et ce que vous envoyez : annonces, photos, numéro de contact, candidatures, messages, signalements et références de paiement. Le numéro indiqué dans une annonce est visible.</p><p><a href='conditions.html'>Lire les conditions et la confidentialité</a></p>",
 "Centre de Sécurité":"<p>Une annonce suspecte ? Connectez-vous et touchez « Signaler » sur l'annonce, ou contactez-nous.</p>"+contact,
 "Conseils de Sécurité":"<ul><li>Ne payez jamais à l'avance.</li><li>Rencontrez la personne dans un lieu public.</li><li>Prévenez un proche.</li><li>Ne donnez jamais votre mot de passe ni un code reçu par SMS.</li></ul>",
 "Aide":"<ul><li><b>Publier :</b> créez un compte, puis touchez « Poster ».</li><li><b>Validation :</b> chaque annonce est vérifiée avant d'être visible.</li><li><b>Supprimer :</b> ouvrez « Mes annonces ».</li></ul>"+contact,
 "Contact":contact,
 "Langage simplifié et Accessibilité":"<p>Vous pouvez agrandir le texte avec deux doigts ou dans les réglages de votre téléphone. Une difficulté ? Écrivez-nous.</p>"+contact,
-"Faites la promotion de votre annonce !":"<p>Pour mettre votre annonce « À la une », contactez-nous.</p>"+contact,
+"Faites la promotion de votre annonce !":"<p>Mettez votre annonce « À la une » pendant 3 jours pour 1 100 F : ouvrez « Mes annonces », puis touchez « Mettre à la une » sous une annonce validée.</p>",
 "International":"<p>Dauphin Ivoire est pour le moment disponible en Côte d'Ivoire.</p>",
 "Devenir partenaire":"<p>Vous souhaitez travailler avec nous ? Contactez-nous.</p>"+contact};
 const d=document.createElement("dialog");d.id="dfen";document.body.append(d);
@@ -404,9 +404,6 @@ function marque(n){[...nav.children].forEach((b,i)=>b.setAttribute("aria-current
 function accueil(){mine=false;f="";sub="";$("q").value="";$("form").hidden=true;say("");marque(0);draw();scrollTo({top:0,behavior:"smooth"})}
 function mesAnnonces(){if(!user)return besoinCompte();mine=true;$("form").hidden=true;say("");marque(1);draw();scrollTo({top:0,behavior:"smooth"})}
 function poster(){if(!user)return besoinCompte();if(mine)accueil();$("form").hidden=false;if(cats.includes(f))$("cat").value=f;majType();$("form").scrollIntoView({behavior:"smooth"})}
-function premium(){
-fen("Compte Premium","<p>Pour connaître les avantages et le prix, envoyez-nous votre demande. Nous vous répondons sur WhatsApp.</p><p><a target='_blank' rel='noopener'>Demander le compte Premium</a></p>");
-d.querySelector("a").href=WA+"?text="+encodeURIComponent("Bonjour, je souhaite le compte Premium Dauphin Ivoire."+(user?" Mon e-mail : "+user.email:""))}
 let minuteur;
 d.addEventListener("close",()=>{if(!d.open)clearInterval(minuteur)});
 const titreDe=id=>{const a=ads.find(a=>String(a.id)===id);return a?a.titre:"Annonce retirée"};
@@ -443,13 +440,76 @@ const carteAvant=carte;
 carte=a=>{const z=carteAvant(a);
 if(a.statut==="approuvee"&&!(user&&a.user_id===user.id))z.append(btn("✉️ Envoyer un message",()=>user?fil(String(a.id),a.user_id):besoinCompte()));
 return z};
+const TITULAIRE="Sery Bouazo Simon Pierre Roméo";
+/* Ajoutez MTN ici : ["MTN MoMo","05XXXXXXXX"] */
+const COMPTES=[["Wave","0797389094"],["Orange Money","0797389094"],["Moov Money","0151611414"]];
+const OFFRES={une:["À la une (3 jours)","1 100 F","Votre annonce en tête de liste pendant 3 jours."],
+premium:["Premium (1 mois)","4 600 F","Badge ⭐ Premium et 2 mises à la une par mois."],
+vip:["VIP (1 mois)","8 200 F","Badge 👑 VIP, 5 mises à la une par mois et affichage en premier."]};
+let actives=[];
+function premium(){
+fen("Comptes Premium et VIP","");const fermer=d.lastChild;
+["premium","vip"].forEach(k=>{const [nom,prix,info]=OFFRES[k];const z=el("div","","card");
+z.append(el("b",nom+" : "+prix),el("p",info),btn("Choisir",()=>payer(k)));fermer.before(z)});
+if(user)fermer.before(btn("Mes paiements",mesPaiements))}
+function payer(offre,a){
+if(!user){d.close();return besoinCompte()}
+if(d.open)d.close();const [nom,prix,info]=OFFRES[offre];
+fen(nom+" : "+prix,"");const fermer=d.lastChild;
+const form=el("form"),moyen=el("select"),num=el("p"),ref=el("input"),envoi=el("button","J'ai payé, envoyer"),etat=el("p");
+COMPTES.forEach(c=>moyen.append(new Option(c[0])));
+const maj=()=>{num.textContent="Envoyez "+prix+" au "+COMPTES[moyen.selectedIndex][1]+" ("+TITULAIRE+")."};moyen.onchange=maj;maj();
+ref.required=true;ref.minLength=4;ref.maxLength=60;ref.placeholder="ID de la transaction (voir le reçu)";
+form.append(el("p",info),el("b","1. Choisissez le moyen de paiement"),moyen,num,
+btn("Copier le numéro",async()=>{try{await navigator.clipboard.writeText(COMPTES[moyen.selectedIndex][1]);etat.textContent="Numéro copié."}catch(e){}}),
+el("b","2. Après le paiement, indiquez la référence"),ref,envoi,etat,el("small","L'offre est activée après vérification du paiement."));
+form.onsubmit=async e=>{e.preventDefault();envoi.disabled=true;
+const r=await sb.from("paiements").insert({offre,annonce_id:a?String(a.id):null,moyen:moyen.value,reference:ref.value.trim()});
+if(r.error){envoi.disabled=false;etat.textContent=r.error.code==="23505"?"Cette référence a déjà été envoyée.":"Envoi impossible pour le moment. Contactez l'assistance.";return}
+const l=el("a","Prévenir sur WhatsApp");l.target="_blank";l.rel="noopener";
+l.href=WA+"?text="+encodeURIComponent("Bonjour, j'ai payé "+prix+" ("+nom+") par "+moyen.value+". Référence : "+ref.value.trim()+". Mon e-mail : "+user.email);
+form.replaceChildren(el("p","✅ Paiement envoyé. Nous allons le vérifier."),l)};
+fermer.before(form)}
+const ETATS={attente:"⏳ En vérification",valide:"✅ Validé",refuse:"⛔ Refusé"};
+async function mesPaiements(){listePaiements(false)}
+async function listePaiements(gestion){
+if(d.open)d.close();fen(gestion?"Paiements à valider":"Mes paiements","");const fermer=d.lastChild;
+let q=sb.from("paiements").select("*");
+q=gestion?q.eq("statut","attente"):q.eq("user_id",user.id);
+const r=await q.order("cree_le",{ascending:false}).limit(100);
+if(r.error)return fermer.before(el("p","Les paiements ne sont pas encore activés."));
+if(!r.data.length)fermer.before(el("p","Aucun paiement."));
+r.data.forEach(p=>{const z=el("div","","card");const [nom,prix]=OFFRES[p.offre];
+z.append(el("b",nom+" : "+(p.moyen==="Abonnement"?"inclus":prix)),el("p",p.moyen+" · "+p.reference),el("small",new Date(p.cree_le).toLocaleString("fr-FR")+(gestion?" · "+p.email:" · "+ETATS[p.statut])));
+if(gestion){const decider=async ok=>{if(ok&&!confirm("Avez-vous bien reçu "+prix+" avec la référence "+p.reference+" ?"))return;
+const x=await sb.rpc("decider_paiement",{pid:p.id,ok});if(x.error)return alert("Erreur : "+x.error.message);await load();listePaiements(true)};
+z.append(btn("✅ Argent reçu, activer",()=>decider(true)),btn("⛔ Refuser",()=>decider(false)))}
+fermer.before(z)})}
+const loadAvant=load;
+load=async()=>{await loadAvant();
+const r=await sb.rpc("offres_actives");actives=r.error?[]:(r.data||[]);
+const rang=a=>(a.top?2:0)+(a.vip?1:0);
+ads.forEach(a=>{const mes=actives.filter(o=>o.user_id===a.user_id);
+a.vip=mes.some(o=>o.offre==="vip");a.premium=mes.some(o=>o.offre==="premium");
+a.une=actives.some(o=>o.offre==="une"&&o.annonce_id===String(a.id));a.top=a.top||a.une});
+ads.sort((x,y)=>rang(y)-rang(x));draw()};
+const carteSimple=carte;
+carte=a=>{const z=carteSimple(a);
+if(a.vip||a.premium)z.prepend(el("span",a.vip?"👑 VIP":"⭐ Premium","tag"));
+if(user&&a.user_id===user.id&&a.statut==="approuvee"&&!a.top){
+z.append(btn("⭐ Mettre à la une : 1 100 F (3 jours)",()=>payer("une",a),"gold"));
+if(actives.some(o=>o.user_id===user.id&&o.offre!=="une"))z.append(btn("Utiliser une mise à la une incluse",async()=>{
+const x=await sb.rpc("utiliser_une",{aid:String(a.id)});if(x.error)return alert(x.error.message);say("Votre annonce est à la une pour 3 jours.");await load()}))}
+return z};
 function monDauphin(){
 fen("Mon Dauphin","");const fermer=d.lastChild;
 if(user)fermer.before(el("p",user.email));
 const ajoute=(t,fn)=>fermer.before(btn(t,()=>{d.close();fn()}));
 if(user){ajoute("Mes annonces",mesAnnonces);ajoute("Messages",messages)}
 ajoute("Publier une annonce",poster);
-ajoute("Compte Premium",premium);
+ajoute("Comptes Premium et VIP",premium);
+if(user)ajoute("Mes paiements",mesPaiements);
+if(admin)ajoute("💰 Paiements à valider",()=>listePaiements(true));
 if(user)ajoute("Changer mon mot de passe",()=>{const c=[...document.querySelectorAll("main button")].find(x=>x.textContent==="Changer mon mot de passe");if(c)c.click()});
 ajoute("Contacter l'assistance",()=>fen("Contact",contact));
 ajoute("Conditions d'utilisation",()=>location.href="conditions.html");
