@@ -6,10 +6,10 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#0a6c8f">
 <title>Dauphin Ivoire : petites annonces et services en Côte d'Ivoire</title>
-<meta name="description" content="Dauphin Ivoire : petites annonces gratuites en Côte d'Ivoire. Services, emploi, immobilier, vente, location, évènements et rencontres.">
+<meta name="description" content="Dauphin Ivoire : petites annonces gratuites en Côte d'Ivoire. Services, emploi, immobilier, vente, achat, évènements et rencontres.">
 <link rel="canonical" href="https://dauphin.dauphinivoire.workers.dev/">
 <meta property="og:title" content="Dauphin Ivoire">
-<meta property="og:description" content="Dauphin Ivoire : petites annonces gratuites en Côte d'Ivoire. Services, emploi, immobilier, vente, location, évènements et rencontres.">
+<meta property="og:description" content="Dauphin Ivoire : petites annonces gratuites en Côte d'Ivoire. Services, emploi, immobilier, vente, achat, évènements et rencontres.">
 <meta property="og:url" content="https://dauphin.dauphinivoire.workers.dev/">
 <meta property="og:image" content="https://dauphin.dauphinivoire.workers.dev/icon-512.png">
 <meta property="og:type" content="website">
@@ -95,11 +95,12 @@ img{width:100%;max-height:260px;object-fit:cover;border-radius:10px;margin:6px 0
 <script>
 const sb=supabase.createClient("https://fbmvxvwfeonvfqwurnmt.supabase.co","sb_publishable_kIm4-I4QRcQ9aiKljwEULg_8aYS5tYb");
 const $=i=>document.getElementById(i);
+const VENTE_BASE="Vente / Location";
 const SERIEUX="Rencontres : relation sérieuse",OCCAS="Rencontres : relation occasionnelle";
-const S={"Services":"Secrétariat,Démarches administratives,Événementiel,Photographe,Informatique,Gardiennage","Réparation":"Plombier,Électricien,Frigoriste et climatisation,Mécanicien,Maçon,Menuisier,Peintre,Réparateur de téléphone","Ménage":"Ménage à domicile,Lessive et repassage,Nettoyage de bureaux,Cuisinière,Garde d'enfants,Jardinage","Coiffure et beauté":"Coiffure femme,Coiffure homme,Tresses,Maquillage,Manucure et pédicure,Couture","Cours":"Soutien primaire,Soutien collège et lycée,Langues,Informatique,Conduite,Musique","Transport":"Taxi et chauffeur,Livraison,Déménagement,Location avec chauffeur","Immobilier":"Maison à vendre,Maison à louer,Appartement,Studio,Terrain,Bureau et magasin","Vente / Location":"Véhicules,Téléphones et informatique,Électroménager,Meubles,Vêtements,Matériel professionnel","Évènements":"Mariage,Anniversaire et baptême,Funérailles,Décoration,Traiteur et boissons,Gâteaux,DJ et sonorisation,Maître de cérémonie et animation,Photo et vidéo,Location de salle,Location de bâches et chaises,Hôtesses,Sécurité,Autre évènement","Emploi":"Chauffeur,Livreur,Agent de sécurité,Vendeur et caissier,Commercial,Serveur,Cuisinier,Femme de ménage et nounou,Secrétaire et assistant,Comptable,Informatique,Enseignant,Santé,Ouvrier et manœuvre,BTP,Mécanique,Couture et coiffure,Agriculture,Stage,Autre emploi"};
+const S={"Services":"Secrétariat,Démarches administratives,Événementiel,Photographe,Informatique,Gardiennage","Réparation":"Plombier,Électricien,Frigoriste et climatisation,Mécanicien,Maçon,Menuisier,Peintre,Réparateur de téléphone","Ménage":"Ménage à domicile,Lessive et repassage,Nettoyage de bureaux,Cuisinière,Garde d'enfants,Jardinage","Coiffure et beauté":"Coiffure femme,Coiffure homme,Tresses,Maquillage,Manucure et pédicure,Couture","Cours":"Soutien primaire,Soutien collège et lycée,Langues,Informatique,Conduite,Musique","Transport":"Taxi et chauffeur,Livraison,Déménagement,Location avec chauffeur","Immobilier":"Maison à vendre,Maison à louer,Appartement,Studio,Terrain,Bureau et magasin","Vente / Achat":"Véhicules,Téléphones et informatique,Électroménager,Meubles,Vêtements,Matériel professionnel","Évènements":"Mariage,Anniversaire et baptême,Funérailles,Décoration,Traiteur et boissons,Gâteaux,DJ et sonorisation,Maître de cérémonie et animation,Photo et vidéo,Location de salle,Location de bâches et chaises,Hôtesses,Sécurité,Autre évènement","Emploi":"Chauffeur,Livreur,Agent de sécurité,Vendeur et caissier,Commercial,Serveur,Cuisinier,Femme de ménage et nounou,Secrétaire et assistant,Comptable,Informatique,Enseignant,Santé,Ouvrier et manœuvre,BTP,Mécanique,Couture et coiffure,Agriculture,Stage,Autre emploi"};
 S[SERIEUX]="Mariage,Relation durable";S["Autres"]="Autre service";
-const cats=["Services","Réparation","Ménage","Coiffure et beauté","Cours","Transport","Immobilier","Vente / Location","Emploi","Évènements",SERIEUX,OCCAS,"Autres"];
-const icons={"Services":"🛠️","Réparation":"🔧","Ménage":"🧹","Coiffure et beauté":"💇","Cours":"📚","Transport":"🚕","Immobilier":"🏠","Vente / Location":"🛒","Emploi":"💼","Évènements":"🎉","Rencontres":"❤️","Autres":"📦"};
+const cats=["Services","Réparation","Ménage","Coiffure et beauté","Cours","Transport","Immobilier","Vente / Achat","Emploi","Évènements",SERIEUX,OCCAS,"Autres"];
+const icons={"Services":"🛠️","Réparation":"🔧","Ménage":"🧹","Coiffure et beauté":"💇","Cours":"📚","Transport":"🚕","Immobilier":"🏠","Vente / Achat":"🛒","Emploi":"💼","Évènements":"🎉","Rencontres":"❤️","Autres":"📦"};
 const isR=c=>c.startsWith("Rencontres");
 let f="",sub="",mode="postuler",user=null,admin=false,ads=[],flags={},cands=[],ouvert=0;
 const say=t=>$("msg").textContent=t;
@@ -124,7 +125,7 @@ function va(c){f=c;sub="";mode="postuler";ouvert=0;draw()}
 async function load(){
 const r=await sb.from("annonces").select("*").order("top",{ascending:false}).order("cree_le",{ascending:false}).limit(200);
 if(r.error)say("Chargement impossible : "+r.error.message);
-ads=r.data||[];flags={};cands=[];
+ads=r.data||[];ads.forEach(a=>{if(a.cat===VENTE_BASE)a.cat="Vente / Achat"});flags={};cands=[];
 if(user){const c=await sb.from("candidatures").select("*").order("cree_le",{ascending:false});cands=c.data||[]}
 if(admin){const s=await sb.from("signalements").select("annonce_id");(s.data||[]).forEach(x=>flags[x.annonce_id]=(flags[x.annonce_id]||0)+1)}
 draw()}
@@ -247,11 +248,12 @@ photo=user.id+"/"+crypto.randomUUID()+(cv?".pdf":".jpg");const u=await sb.storag
 const v=i=>$(i).value.trim(),type=v("type"),ancien=edition;
 const champs={titre:v("titre"),cat:v("cat"),ville:v("ville"),prix:v("prix"),description:(type?"["+type+"] ":"")+v("desc"),tel:v("tel")};
 if(photo)champs.photo=photo;
+if(champs.cat==="Vente / Achat")champs.cat=VENTE_BASE;
 const r=ancien?await sb.from("annonces").update(champs).eq("id",ancien.id).select("id"):await sb.from("annonces").insert({...champs,photo});
 if(r.error)throw r.error;
 if(ancien&&!(r.data&&r.data.length))throw new Error("la modification n'est pas encore autorisée dans la base.");
 if(ancien&&photo&&ancien.photo)await sb.storage.from("photos").remove([ancien.photo]);
-f=champs.cat;sub="";if(f==="Emploi")mode="employeur";finEdition();e.target.reset();e.target.hidden=true;say(ancien?"Annonce modifiée.":"Annonce envoyée. Elle sera visible après validation.");await load()}
+f=v("cat");sub="";if(f==="Emploi")mode="employeur";finEdition();e.target.reset();e.target.hidden=true;say(ancien?"Annonce modifiée.":"Annonce envoyée. Elle sera visible après validation.");await load()}
 catch(x){say("Envoi impossible : "+x.message)}
 $("envoi").disabled=false};
 let uid;
@@ -380,7 +382,8 @@ if(retour)nouveau();})();
 let p;const b=document.createElement("button");
 b.type="button";
 b.innerHTML='<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12M7 10l5 5 5-5M4 21h16"/></svg> Installer';
-b.style.cssText="display:flex;align-items:center;gap:4px;width:auto;margin:0 0 8px auto;padding:4px 8px;font-size:13px;background:none;border:0;color:#0a6c8f;cursor:pointer";b.animate([{opacity:1},{opacity:.35},{opacity:1}],{duration:1800,iterations:Infinity});
+b.style.cssText="display:flex;align-items:center;gap:4px;width:auto;margin:0 0 8px auto;padding:4px 8px;font-size:13px;background:none;border:0;color:#0a6c8f;cursor:pointer";b.style.fontWeight="300";b.style.boxShadow="none";
+b.animate([{opacity:1,transform:"rotate(0)"},{opacity:.1,transform:"rotate(-10deg) scale(1.12)"},{opacity:1,transform:"rotate(0)"},{opacity:.1,transform:"rotate(10deg) scale(1.12)"},{opacity:1,transform:"rotate(0)"}],{duration:1200,iterations:Infinity});
 document.getElementById("q").before(b);
 addEventListener("beforeinstallprompt",e=>{e.preventDefault();p=e});
 addEventListener("appinstalled",()=>b.remove());
