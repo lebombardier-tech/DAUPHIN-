@@ -117,7 +117,7 @@ function majType(){const l=S[$("cat").value]?S[$("cat").value].split(","):[];$("
 const cv=$("cat").value==="Emploi",ph=$("photo"),acc=cv?"application/pdf,.pdf":"image/*";
 if(ph.getAttribute("accept")!==acc){ph.value="";ph.accept=acc;ph.classList.remove("faux");$("lphoto").textContent=cv?"CV en PDF (facultatif)":"Photo (facultative)"}
 ph.multiple=!cv;
-$("lphoto").textContent=cv?"CV en PDF (facultatif)":"Photos (10 maximum, facultatives)"+(isR($("cat").value)?" : vérifiées avant publication":"")}
+$("lphoto").textContent=cv?"CV en PDF (facultatif)":"Photos (10 maximum, facultatives)"+(isR($("cat").value)?" : affichées après vérification":"")}
 
 const V=$("ville");V.append(new Option("Choisir la ville ou commune",""));
 function groupe(nom,liste,suite){const g=el("optgroup");g.label=nom;liste.forEach(v=>g.append(new Option(v,v+", "+suite)));V.append(g)}
@@ -171,6 +171,11 @@ else if(a.photo){const l=fichiers(a).filter(n=>!n.endsWith(".pdf")),g=el("div","
 l.forEach(n=>{const i=el("img"),u=sb.storage.from("photos").getPublicUrl(n).data.publicUrl;i.src=u;i.alt=a.titre;i.loading="lazy";i.onclick=()=>window.open(u,"_blank");g.append(i)});
 d.append(g);if(l.length>1)d.append(el("small","📷 "+l.length+" photos : faites glisser"))}
 d.append(el("h3",a.titre),el("small",a.cat+" · "+a.ville),el("p",a.description),el("b",a.prix),appel(a.tel));
+const att=a.photos_attente||[];
+if(att.length&&(mine||admin)){d.append(el("p","⏳ "+att.length+" photo(s) en cours de vérification"));
+if(admin){const g=el("div","","galerie"+(att.length>1?" plusieurs":""));att.forEach(n=>{const i=el("img"),u=sb.storage.from("photos").getPublicUrl(n).data.publicUrl;i.src=u;i.alt="Photo à vérifier";i.onclick=()=>window.open(u,"_blank");g.append(i)});
+d.append(g,btn("✅ Valider les photos",()=>act(sb.from("annonces").update({photo:att[0],photos:att,photos_attente:null}).eq("id",a.id),"Photos validées.")),
+btn("⛔ Refuser les photos",async()=>{if(!confirm("Refuser et effacer ces photos ?"))return;await sb.storage.from("photos").remove(att);act(sb.from("annonces").update({photos_attente:null}).eq("id",a.id),"Photos refusées.")}))}}
 if(a.statut!=="approuvee")d.append(el("p",a.statut==="attente"?"⏳ En attente de validation":"⛔ Refusée"));
 if(a.cat==="Emploi"&&!mine&&a.statut==="approuvee"){
 const c=cands.find(c=>c.annonce_id===a.id&&user&&c.user_id===user.id);
@@ -182,7 +187,7 @@ l.forEach(c=>{const z=el("div","","card");z.append(el("b",c.nom),appel(c.tel),el
 const t=()=>sb.from("annonces"),m=v=>t().update(v).eq("id",a.id);
 if(admin){if(flags[a.id])d.append(el("p","🚩 Signalements : "+flags[a.id]));
 d.append(btn("✅ Approuver",()=>act(m({statut:"approuvee"}),"Annonce approuvée.")),btn("⛔ Refuser",()=>act(m({statut:"refusee"}),"Annonce refusée.")),...(mine?[]:[btn(a.top?"Retirer de la une":"⭐ Offrir la une (admin)",()=>act(m({top:!a.top}),"C'est fait."),"gold")]))}
-if(mine||admin){const z=el("div","","actions");z.append(btn("✏️ Modifier",()=>modifier(a),"lien"),btn("🗑️ Supprimer",async()=>{if(!confirm("Supprimer cette annonce ?"))return;if(fichiers(a).length)await sb.storage.from("photos").remove(fichiers(a));act(t().delete().eq("id",a.id),"Annonce supprimée.")},"lien"));d.append(z)}
+if(mine||admin){const z=el("div","","actions");z.append(btn("✏️ Modifier",()=>modifier(a),"lien"),btn("🗑️ Supprimer",async()=>{if(!confirm("Supprimer cette annonce ?"))return;{const tous=fichiers(a).concat(a.photos_attente||[]);if(tous.length)await sb.storage.from("photos").remove(tous)}act(t().delete().eq("id",a.id),"Annonce supprimée.")},"lien"));d.append(z)}
 else if(user)d.append(btn("🚩 Signaler",async()=>{const x=await sb.from("signalements").insert({annonce_id:a.id});say(x.error?"Signalement non envoyé (peut-être déjà fait).":"Merci, annonce signalée.")}));
 return d}
 
@@ -285,8 +290,8 @@ if(champs.cat==="Vente / Achat")champs.cat=VENTE_BASE;
 const r=ancien?await sb.from("annonces").update(champs).eq("id",ancien.id).select("id"):await sb.from("annonces").insert({photo,...champs});
 if(r.error)throw r.error;
 if(ancien&&!(r.data&&r.data.length))throw new Error("la modification n'est pas encore autorisée dans la base.");
-if(ancien&&photo&&fichiers(ancien).length)await sb.storage.from("photos").remove(fichiers(ancien));
-f=v("cat");sub="";if(f==="Emploi")mode="employeur";finEdition();e.target.reset();e.target.hidden=true;say((photo&&isR(champs.cat)&&!admin?"Annonce envoyée. Elle sera visible après vérification des photos.":ancien?"Annonce modifiée.":"Annonce publiée.")+(ignorees?" "+ignorees+" photo(s) illisible(s) non envoyée(s).":""));await load()}
+if(ancien&&photo){const tous=fichiers(ancien).concat(ancien.photos_attente||[]);if(tous.length)await sb.storage.from("photos").remove(tous)}
+f=v("cat");sub="";if(f==="Emploi")mode="employeur";finEdition();e.target.reset();e.target.hidden=true;say((photo&&isR(champs.cat)&&!admin?"Annonce publiée. Les photos apparaîtront après vérification.":ancien?"Annonce modifiée.":"Annonce publiée.")+(ignorees?" "+ignorees+" photo(s) illisible(s) non envoyée(s).":""));await load()}
 catch(x){say("Envoi impossible : "+x.message)}
 $("envoi").disabled=false};
 let uid;
@@ -833,8 +838,9 @@ const old=draw;
 draw=()=>{old();
 const accueil=!(f||sub||$("q").value||$("menu").style.display==="none");
 const l=accueil?ads.filter(a=>a.statut==="approuvee"&&(a.top||a.vip||a.premium)&&(user||!isR(a.cat))):[];
-z.hidden=!l.length;
-z.replaceChildren(...(l.length?[el("h2","⭐ Annonces à la une"),...l.map(carte)]:[]))};
+const v=accueil&&admin?ads.filter(a=>a.photos_attente&&a.photos_attente.length):[];
+z.hidden=!l.length&&!v.length;
+z.replaceChildren(...(v.length?[el("h2","📷 Photos à vérifier"),...v.map(carte)]:[]),...(l.length?[el("h2","⭐ Annonces à la une"),...l.map(carte)]:[]))};
 draw();
 })();
 </script>
