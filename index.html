@@ -117,7 +117,7 @@ function majType(){const l=S[$("cat").value]?S[$("cat").value].split(","):[];$("
 const cv=$("cat").value==="Emploi",ph=$("photo"),acc=cv?"application/pdf,.pdf":"image/*";
 if(ph.getAttribute("accept")!==acc){ph.value="";ph.accept=acc;ph.classList.remove("faux");$("lphoto").textContent=cv?"CV en PDF (facultatif)":"Photo (facultative)"}
 ph.multiple=!cv;
-$("lphoto").textContent=cv?"CV en PDF (facultatif)":"Photos (10 maximum, facultatives)"+(isR($("cat").value)?" : affichées après vérification":"")}
+$("lphoto").textContent=cv?"CV en PDF (facultatif)":"Photos (10 maximum, facultatives)"+(isR($("cat").value)?" : la nudité est refusée":"")}
 
 const V=$("ville");V.append(new Option("Choisir la ville ou commune",""));
 function groupe(nom,liste,suite){const g=el("optgroup");g.label=nom;liste.forEach(v=>g.append(new Option(v,v+", "+suite)));V.append(g)}
@@ -287,11 +287,18 @@ const v=i=>$(i).value.trim(),type=v("type"),ancien=edition;
 const champs={titre:v("titre"),cat:v("cat"),ville:v("ville"),prix:v("prix"),description:(type?"["+type+"] ":"")+v("desc"),tel:v("tel")};
 if(photo){champs.photo=photo;if(chemins.length>1||ancien&&ancien.photos)champs.photos=cv?null:chemins}
 if(champs.cat==="Vente / Achat")champs.cat=VENTE_BASE;
-const r=ancien?await sb.from("annonces").update(champs).eq("id",ancien.id).select("id"):await sb.from("annonces").insert({photo,...champs});
+const r=ancien?await sb.from("annonces").update(champs).eq("id",ancien.id).select("id"):await sb.from("annonces").insert({photo,...champs}).select("id");
 if(r.error)throw r.error;
 if(ancien&&!(r.data&&r.data.length))throw new Error("la modification n'est pas encore autorisée dans la base.");
 if(ancien&&photo){const tous=fichiers(ancien).concat(ancien.photos_attente||[]);if(tous.length)await sb.storage.from("photos").remove(tous)}
-f=v("cat");sub="";if(f==="Emploi")mode="employeur";finEdition();e.target.reset();e.target.hidden=true;say((photo&&isR(champs.cat)&&!admin?"Annonce publiée. Les photos apparaîtront après vérification.":ancien?"Annonce modifiée.":"Annonce publiée.")+(ignorees?" "+ignorees+" photo(s) illisible(s) non envoyée(s).":""));await load()}
+f=v("cat");sub="";if(f==="Emploi")mode="employeur";finEdition();e.target.reset();e.target.hidden=true;let bilan=ancien?"Annonce modifiée.":"Annonce publiée.";
+if(photo&&!cv&&!admin){say("Vérification des photos…");
+const id=ancien?ancien.id:r.data&&r.data[0]&&r.data[0].id;
+const q=await sb.functions.invoke("verifier-photos",{body:{id}}).catch(e=>({error:e}));
+if(q.error||!q.data)bilan+=" Les photos apparaîtront après vérification.";
+else{if(q.data.refusees)bilan+=" "+q.data.refusees+" photo(s) refusée(s) : la nudité est interdite.";
+if(q.data.attente)bilan+=" "+q.data.attente+" photo(s) en attente de vérification."}}
+say(bilan+(ignorees?" "+ignorees+" photo(s) illisible(s) non envoyée(s).":""));await load()}
 catch(x){say("Envoi impossible : "+x.message)}
 $("envoi").disabled=false};
 let uid;
@@ -306,12 +313,13 @@ if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js");
 {
 for(const c in S){const l=S[c].split(",");if(c!==SERIEUX&&!l.some(x=>x.startsWith("Autre")))S[c]+=",Autre"}
 const old=draw;
+const uneDe=c=>{const l=ads.filter(a=>a.statut==="approuvee"&&(a.top||a.vip||a.premium)&&(c==="Rencontres"?isR(a.cat):a.cat===c));return l.length?[el("h2","⭐ Annonces à la une"),...l.map(carte)]:[]};
 draw=()=>{
 ads.forEach(a=>{if(S[a.cat]&&!isR(a.cat)&&!a.description.startsWith("["))a.description="["+S[a.cat].split(",").find(x=>x.startsWith("Autre"))+"] "+a.description});
 old();
 if($("q").value||(f==="Emploi"&&mode==="employeur")||(isR(f)&&!user))return;
 if(!f){const l=ads.filter(a=>a.statut!=="approuvee"&&user&&(admin||a.user_id===user.id));$("list").replaceChildren(...l.map(carte))}
-else if(f==="Rencontres"||(S[f]&&!isR(f)&&!sub))$("list").replaceChildren(el("p","Choisissez un service pour voir les annonces."))};
+else if(f==="Rencontres"||(S[f]&&!isR(f)&&!sub))$("list").replaceChildren(...uneDe(f),el("p","Choisissez un service pour voir les annonces."))};
 draw();
 }
   </script>
@@ -374,7 +382,7 @@ const s=$("ville").cloneNode(true);s.removeAttribute("id");s.required=false;s.va
 s.onchange=()=>{ville=s.value;draw()};
 $("services").replaceChildren(s);
 const l=ads.filter(a=>ville&&isR(a.cat)&&a.ville===ville);
-$("list").replaceChildren(...l.map(carte));
+$("list").replaceChildren(...(ville?l.map(carte):ads.filter(a=>a.statut==="approuvee"&&(a.top||a.vip||a.premium)&&isR(a.cat)).map(carte)));
 if(!l.length)$("list").append(el("p",ville?"Aucune annonce dans cette ville.":"Choisissez une ville pour voir les annonces."))};
 $("open").addEventListener("click",()=>{if(f==="Rencontres"){$("cat").value=SERIEUX;majType();if(ville)$("ville").value=ville}});
 majType();draw();
