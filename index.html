@@ -83,7 +83,7 @@ img{width:100%;max-height:260px;object-fit:cover;border-radius:10px;margin:6px 0
 <textarea id="desc" rows="3" placeholder="Description" required minlength="3" maxlength="350"></textarea>
 <input id="tel" type="tel" placeholder="Numéro de contact (visible)" required minlength="8" maxlength="20">
 <label><span id="lphoto">Photo (facultative)</span><input id="photo" type="file" accept="image/*"></label>
-<button id="envoi">Envoyer pour validation</button>
+<button id="envoi">Publier l'annonce</button>
 <button id="annuler" type="button" class="gold" hidden>Annuler la modification</button>
 </form>
 <p id="msg" role="status"></p>
@@ -148,7 +148,7 @@ let w=String(n||"").replace(/\D/g,"").replace(/^00/,"");if(w.length===10)w="225"
 const a=el("a","","appel wa");a.href="https://wa.me/"+w;a.target="_blank";a.rel="noopener";
 const i=el("i","","fa-brands fa-whatsapp");i.setAttribute("aria-hidden","true");a.append(i," WhatsApp");p.append(l,a);return p}
 let edition=null;
-function finEdition(){if(!edition)return;edition=null;$("form").reset();majType();$("envoi").textContent="Envoyer pour validation";$("annuler").hidden=true}
+function finEdition(){if(!edition)return;edition=null;$("form").reset();majType();$("envoi").textContent="Publier l'annonce";$("annuler").hidden=true}
 function modifier(a){finEdition();edition=a;
 const mettre=(i,v)=>{const s=$(i);if(s.tagName==="SELECT"&&v&&![...s.options].some(o=>o.value===v))s.add(new Option(v,v));s.value=v||""};
 const m=/^\[([^\]]+)\] /.exec(a.description);
@@ -253,7 +253,7 @@ const r=ancien?await sb.from("annonces").update(champs).eq("id",ancien.id).selec
 if(r.error)throw r.error;
 if(ancien&&!(r.data&&r.data.length))throw new Error("la modification n'est pas encore autorisée dans la base.");
 if(ancien&&photo&&ancien.photo)await sb.storage.from("photos").remove([ancien.photo]);
-f=v("cat");sub="";if(f==="Emploi")mode="employeur";finEdition();e.target.reset();e.target.hidden=true;say(ancien?"Annonce modifiée.":"Annonce envoyée. Elle sera visible après validation.");await load()}
+f=v("cat");sub="";if(f==="Emploi")mode="employeur";finEdition();e.target.reset();e.target.hidden=true;say(ancien?"Annonce modifiée.":"Annonce publiée.");await load()}
 catch(x){say("Envoi impossible : "+x.message)}
 $("envoi").disabled=false};
 let uid;
@@ -482,7 +482,7 @@ const PAGES={
 "Respect de la vie privée":"<p>Nous enregistrons votre adresse e-mail et ce que vous envoyez : annonces, photos, numéro de contact, candidatures, messages, signalements et références de paiement. Le numéro indiqué dans une annonce est visible.</p><p><a href='conditions.html'>Lire les conditions et la confidentialité</a></p>",
 "Centre de Sécurité":"<p>Une annonce suspecte ? Connectez-vous et touchez « Signaler » sur l'annonce, ou contactez-nous.</p>"+contact,
 "Conseils de Sécurité":"<ul><li>Ne payez jamais à l'avance.</li><li>Rencontrez la personne dans un lieu public.</li><li>Prévenez un proche.</li><li>Ne donnez jamais votre mot de passe ni un code reçu par SMS.</li></ul>",
-"Aide":"<ul><li><b>Publier :</b> créez un compte, puis touchez « Poster ».</li><li><b>Validation :</b> chaque annonce est vérifiée avant d'être visible.</li><li><b>Supprimer :</b> ouvrez « Mes annonces ».</li></ul>"+contact,
+"Aide":"<ul><li><b>Publier :</b> créez un compte, puis touchez « Poster ».</li><li><b>Publication :</b> votre annonce est visible dès sa publication. Signalez celles qui posent problème.</li><li><b>Supprimer :</b> ouvrez « Mes annonces ».</li></ul>"+contact,
 "Contact":contact,
 "Langage simplifié et Accessibilité":"<p>Vous pouvez agrandir le texte avec deux doigts ou dans les réglages de votre téléphone. Une difficulté ? Écrivez-nous.</p>"+contact,
 "Faites la promotion de votre annonce !":"<p>Mettez votre annonce « À la une » pendant 3 jours pour 1 100 F : ouvrez « Mes annonces », puis touchez « Mettre à la une » sous une annonce validée.</p>",
