@@ -594,6 +594,14 @@ const g=el("div","","abos");
 [["premium","⭐ Premium","Badge ⭐, annonces à l'accueil, 2 mises à la une par mois"],["vip","👑 VIP","Badge 👑, affiché en premier, 5 mises à la une par mois"]].forEach(([k,nom,info])=>{
 const c=el("div","","abo "+k);c.append(el("b",nom),el("strong",OFFRES[k][1]+" / mois"),el("small",info),btn("S'abonner",()=>payer(k)));g.append(c)});
 abos.append(g);$("cats").before(abos);
+/* Message à partager pour attirer les annonceurs */
+const inv=document.createElement("section");inv.id="inviter";inv.className="card";
+const texte="Bonjour 👋\n\nVous vendez, louez, recrutez ou proposez un service ? Publiez gratuitement votre annonce sur *Dauphin Ivoire* 🐬🇨🇮\n\n🏠 Immobilier  💼 Emploi  🛒 Vente / Achat  🛠️ Services\n\nPour être vu en premier :\n⚡ À la une : "+OFFRES.une[1]+" (3 jours)\n⭐ Premium : "+OFFRES.premium[1]+" / mois\n👑 VIP : "+OFFRES.vip[1]+" / mois\n\n👉 https://dauphin.dauphinivoire.workers.dev";
+const etat=el("small");etat.setAttribute("role","status");
+const partager=async()=>{if(navigator.share){try{await navigator.share({text:texte});return}catch(e){if(e.name==="AbortError")return}}window.open("https://wa.me/?text="+encodeURIComponent(texte),"_blank","noopener")};
+const copier=async()=>{try{await navigator.clipboard.writeText(texte);etat.textContent="Message copié."}catch(e){etat.textContent="Copie impossible : appuyez longuement sur le texte."}};
+inv.append(el("h2","📣 Invitez des annonceurs"),el("p",texte,"msg"),btn("📤 Partager",partager),btn("📋 Copier",copier,"gold"),etat);
+$("list").after(inv);
 function premium(){
 fen("Comptes Premium et VIP","");const fermer=d.lastChild;
 if(user)fermer.before(btn("👛 Mon portefeuille",()=>portefeuille()));
@@ -856,7 +864,7 @@ draw=()=>{old();
 const accueil=!(f||sub||$("q").value||$("menu").style.display==="none");
 const l=accueil?ads.filter(a=>a.statut==="approuvee"&&(a.top||a.vip||a.premium)&&(user||!isR(a.cat))):[];
 const v=accueil&&admin?ads.filter(a=>a.photos_attente&&a.photos_attente.length):[];
-z.hidden=!l.length&&!v.length;abos.hidden=!accueil;
+z.hidden=!l.length&&!v.length;abos.hidden=$("inviter").hidden=!accueil;
 z.replaceChildren(...(v.length?[el("h2","📷 Photos à vérifier"),...v.map(carte)]:[]),...(l.length?[el("h2","⭐ Annonces à la une"),...l.map(carte)]:[]))};
 draw();
 })();
@@ -868,6 +876,7 @@ draw();
 .abo.vip{background:linear-gradient(145deg,#8a5a00,#2b1d00)}
 .abo b{font-size:1.05rem}.abo strong{color:#ffd45c}.abo small{flex:1;line-height:1.35}
 .abo button{margin:0;padding:8px;font-size:.85rem;background:#ffc53d;color:#222}
+#inviter .msg{white-space:pre-line;overflow-wrap:anywhere;background:#eef6f9;border-radius:10px;padding:12px;font-size:.88rem}
 #apercu{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 10px}
 #apercu div{width:72px;text-align:center;font-size:.7rem;color:#dc2626;font-weight:700}
 #apercu img{width:72px;height:72px;object-fit:cover;border-radius:8px;margin:0}
