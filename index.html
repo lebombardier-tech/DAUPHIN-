@@ -823,7 +823,8 @@ draw();
 #apercu div{width:72px;text-align:center;font-size:.7rem;color:#dc2626;font-weight:700}
 #apercu img{width:72px;height:72px;object-fit:cover;border-radius:8px;margin:0}
 #apercu .ko img{display:none}
-#apercu .ko{border:2px solid #dc2626;border-radius:8px;height:72px;display:flex;align-items:center;justify-content:center}
+#apercu .ko{width:104px;border:2px solid #dc2626;border-radius:8px;padding:6px 4px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px}
+#apercu button{width:auto;margin:0;padding:6px 8px;font-size:.72rem;border:0;border-radius:6px;background:#dc2626;color:#fff}
 </style>
 <script>
 /* Aperçu des photos choisies ; les illisibles sont marquées en rouge */
@@ -833,7 +834,9 @@ const vider=()=>{z.querySelectorAll("img").forEach(i=>URL.revokeObjectURL(i.src)
 champ.addEventListener("change",()=>{vider();[...champ.files].forEach((f,n)=>{
 if(f.type==="application/pdf"||/\.pdf$/i.test(f.name))return;
 const c=el("div"),i=el("img");i.alt="Photo "+(n+1);
-i.onerror=()=>{c.className="ko";c.append("Photo "+(n+1)+" illisible")};
+i.onerror=()=>{c.className="ko";const x=el("button","🗑️ Supprimer");x.type="button";x.setAttribute("aria-label","Supprimer la photo "+(n+1));
+x.onclick=()=>{const t=new DataTransfer();[...champ.files].forEach(g=>{if(g!==f)t.items.add(g)});champ.files=t.files;champ.classList.remove("faux");champ.dispatchEvent(new Event("change",{bubbles:true}))};
+c.append("Photo "+(n+1)+" illisible",x)};
 i.src=URL.createObjectURL(f);c.append(i);z.append(c)})});
 $("form").addEventListener("reset",vider);
 new MutationObserver(()=>{if(!champ.value)vider()}).observe(champ,{attributeFilter:["accept"]});
