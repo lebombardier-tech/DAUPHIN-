@@ -113,7 +113,8 @@ $("menu").append(new Option("📋 Toutes les catégories",""),...cats.map(c=>new
 $("cat").append(...cats.map(c=>new Option(c)));
 function majType(){const l=S[$("cat").value]?S[$("cat").value].split(","):[];$("type").replaceChildren(new Option("Type de service (facultatif)",""),...l.map(x=>new Option(x)));$("type").hidden=!l.length;
 const cv=$("cat").value==="Emploi",ph=$("photo"),acc=cv?"application/pdf,.pdf":"image/*";
-if(ph.getAttribute("accept")!==acc){ph.value="";ph.accept=acc;ph.classList.remove("faux");$("lphoto").textContent=cv?"CV en PDF (facultatif)":"Photo (facultative)"}}
+if(ph.getAttribute("accept")!==acc){ph.value="";ph.accept=acc;ph.classList.remove("faux");$("lphoto").textContent=cv?"CV en PDF (facultatif)":"Photo (facultative)"}
+const renc=isR($("cat").value);ph.closest("label").hidden=renc;if(renc)ph.value=""}
 
 const V=$("ville");V.append(new Option("Choisir la ville ou commune",""));
 function groupe(nom,liste,suite){const g=el("optgroup");g.label=nom;liste.forEach(v=>g.append(new Option(v,v+", "+suite)));V.append(g)}
@@ -244,7 +245,7 @@ $("form").onsubmit=async e=>{e.preventDefault();$("envoi").disabled=true;say("En
 try{let photo=null;const file=$("photo").files[0];
 if(file){const cv=$("cat").value==="Emploi";
 if(cv&&(!/\.pdf$/i.test(file.name)&&file.type!=="application/pdf"||file.size>5*1024*1024)){rouge($("photo"));throw new Error("le CV doit être un fichier PDF de 5 Mo maximum.")}
-photo=user.id+"/"+crypto.randomUUID()+(cv?".pdf":".jpg");const u=await sb.storage.from("photos").upload(photo,cv?file:await shrink(file),{contentType:cv?"application/pdf":"image/jpeg"});if(u.error)throw u.error}
+photo=user.id+"/"+crypto.randomUUID()+(cv?".pdf":".jpg");const u=await sb.storage.from("photos").upload(photo,cv?file:await shrink(file).catch(()=>{rouge($("photo"));throw new Error("cette photo ne peut pas être lue. Choisissez une image JPG ou PNG.")}),{contentType:cv?"application/pdf":"image/jpeg"});if(u.error)throw u.error}
 const v=i=>$(i).value.trim(),type=v("type"),ancien=edition;
 const champs={titre:v("titre"),cat:v("cat"),ville:v("ville"),prix:v("prix"),description:(type?"["+type+"] ":"")+v("desc"),tel:v("tel")};
 if(photo)champs.photo=photo;
