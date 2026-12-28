@@ -246,7 +246,19 @@ const mauvais=(c.value&&!t)||(c.type==="tel"&&t&&!/^\+?\d{8,15}$/.test(t.replace
 c.setCustomValidity(mauvais?"Case mal remplie":"")}
 (c.type==="checkbox"?c.closest("label"):c)?.classList.remove("faux")}
 document.addEventListener("input",corrige,true);document.addEventListener("change",corrige,true);
-async function shrink(file){const b=await createImageBitmap(file),k=Math.min(1,1000/Math.max(b.width,b.height)),c=document.createElement("canvas");c.width=b.width*k;c.height=b.height*k;c.getContext("2d").drawImage(b,0,0,c.width,c.height);return new Promise(r=>c.toBlob(r,"image/jpeg",.75))}
+/* Lit la photo par plusieurs moyens (dont HEIC/HEIF des téléphones) puis la convertit en JPEG */
+const prepares=new WeakMap();
+function parImage(blob){return new Promise((ok,ko)=>{const i=new Image(),u=URL.createObjectURL(blob);
+i.onload=()=>{URL.revokeObjectURL(u);i.naturalWidth?ok(i):ko(new Error("image vide"))};i.onerror=()=>{URL.revokeObjectURL(u);ko(new Error("illisible"))};i.src=u})}
+let heic;
+function chargerHeic(){return heic||(heic=new Promise((ok,ko)=>{const x=document.createElement("script");x.src="https://cdn.jsdelivr.net/npm/heic-to@1.4.2/dist/iife/heic-to.js";x.onload=()=>ok(window.HeicTo);x.onerror=()=>{heic=null;x.remove();ko(new Error("convertisseur indisponible"))};document.head.append(x)}))}
+async function decoder(file){
+try{return await createImageBitmap(file)}catch(e){}
+try{return await parImage(file)}catch(e){}
+const convertir=await chargerHeic();return createImageBitmap(await convertir({blob:file,type:"image/jpeg",quality:.85}))}
+function shrink(file){if(!prepares.has(file)){const p=decoder(file).then(b=>{const k=Math.min(1,1000/Math.max(b.width,b.height)),c=document.createElement("canvas");c.width=b.width*k;c.height=b.height*k;
+const x=c.getContext("2d");x.fillStyle="#fff";x.fillRect(0,0,c.width,c.height);x.drawImage(b,0,0,c.width,c.height);return new Promise((ok,ko)=>c.toBlob(r=>r?ok(r):ko(new Error("conversion")),"image/jpeg",.75))});
+prepares.set(file,p);p.catch(()=>prepares.delete(file))}return prepares.get(file)}
 $("form").onsubmit=async e=>{e.preventDefault();$("envoi").disabled=true;say("Envoi en cours…");
 try{const liste=[...$("photo").files],cv=$("cat").value==="Emploi",chemins=[];let ignorees=0;
 if(liste.length>(cv?1:10)){rouge($("photo"));throw new Error("10 photos maximum.")}
@@ -834,9 +846,10 @@ const vider=()=>{z.querySelectorAll("img").forEach(i=>URL.revokeObjectURL(i.src)
 champ.addEventListener("change",()=>{vider();[...champ.files].forEach((f,n)=>{
 if(f.type==="application/pdf"||/\.pdf$/i.test(f.name))return;
 const c=el("div"),i=el("img");i.alt="Photo "+(n+1);
-i.onerror=()=>{c.className="ko";const x=el("button","🗑️ Supprimer");x.type="button";x.setAttribute("aria-label","Supprimer la photo "+(n+1));
+const echec=()=>{c.className="ko";const x=el("button","🗑️ Supprimer");x.type="button";x.setAttribute("aria-label","Supprimer la photo "+(n+1));
 x.onclick=()=>{const t=new DataTransfer();[...champ.files].forEach(g=>{if(g!==f)t.items.add(g)});champ.files=t.files;champ.classList.remove("faux");champ.dispatchEvent(new Event("change",{bubbles:true}))};
 c.append("Photo "+(n+1)+" illisible",x)};
+i.onerror=()=>{i.onerror=null;shrink(f).then(r=>{i.onerror=echec;i.src=URL.createObjectURL(r)},echec)};
 i.src=URL.createObjectURL(f);c.append(i);z.append(c)})});
 $("form").addEventListener("reset",vider);
 new MutationObserver(()=>{if(!champ.value)vider()}).observe(champ,{attributeFilter:["accept"]});
