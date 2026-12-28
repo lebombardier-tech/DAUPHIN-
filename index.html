@@ -63,13 +63,7 @@ img{width:100%;max-height:260px;object-fit:cover;border-radius:10px;margin:6px 0
 <button id="open" class="gold">+ Publier une annonce</button>
 <form id="auth" class="card" hidden novalidate>
 <b id="atitre">Se connecter</b>
-<div id="coord" hidden>
-<input id="nom" placeholder="Nom" maxlength="40" autocomplete="family-name">
-<input id="prenoms" placeholder="Prénoms" maxlength="60" autocomplete="given-name">
-<input id="ctel" type="tel" placeholder="Téléphone (10 chiffres)" maxlength="20" autocomplete="tel">
-<select id="cville" aria-label="Ville ou commune"></select>
-</div>
-<input id="email" type="email" placeholder="Adresse e-mail" required>
+<input id="email" type="text" placeholder="Pseudonyme ou adresse e-mail" maxlength="80" autocomplete="username" autocapitalize="none" spellcheck="false" required>
 <input id="mdp" type="password" placeholder="Mot de passe (8 caractères minimum)" minlength="8" required>
 <div id="lok" hidden>
 <label class="petit"><input id="ok" type="checkbox"> J'ai 18 ans ou plus</label>
@@ -223,10 +217,10 @@ $("open").onclick=()=>{if(!user)return besoinCompte();if(edition){finEdition();$
 if(!$("form").hidden){if(cats.includes(f))$("cat").value=f;majType();$("form").scrollIntoView({behavior:"smooth"})}};
 $("compte").onclick=()=>{if(user)return sb.auth.signOut();$("auth").hidden=!$("auth").hidden;if(!$("auth").hidden)$("auth").scrollIntoView({behavior:"smooth"})};
 let inscription=false;
-$("cville").innerHTML=$("ville").innerHTML;
+const PSEUDO="@pseudo.dauphinivoire.workers.dev",qui=u=>u.email.endsWith(PSEUDO)?u.email.slice(0,-PSEUDO.length)+" (pseudonyme)":u.email;
 function rouge(c){(c.type==="checkbox"?c.closest("label"):c).classList.add("faux")}
 function propre(){$("auth").querySelectorAll(".faux").forEach(x=>x.classList.remove("faux"));$("aerr").hidden=true}
-function modeAuth(up){inscription=up;propre();$("coord").hidden=$("lok").hidden=!up;
+function modeAuth(up){inscription=up;propre();$("lok").hidden=!up;
 $("atitre").textContent=up?"Créer un compte":"Se connecter";
 $("bin").textContent=up?"J'ai déjà un compte":"Se connecter";$("bin").type=up?"button":"submit";
 $("bup").textContent=up?"Valider mon inscription":"Créer un compte";$("bup").type=up?"submit":"button";
@@ -234,18 +228,19 @@ $("bin").className=up?"gold":""}
 $("bup").type="button";
 $("bup").addEventListener("click",e=>{if(!inscription){e.preventDefault();modeAuth(true);$("auth").scrollIntoView({behavior:"smooth"})}});
 $("bin").addEventListener("click",e=>{if(inscription){e.preventDefault();modeAuth(false)}});
-const tel10=v=>/^(\+225|00225)?\d{10}$/.test(v.replace(/[\s.\-]/g,""));
 $("auth").onsubmit=async e=>{e.preventDefault();const up=inscription;propre();
 const v=i=>$(i).value.trim();
-const regles=[["email",/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v("email"))],["mdp",up?$("mdp").value.length>=8:$("mdp").value!==""]];
-if(up)regles.unshift(["nom",v("nom").length>=2],["prenoms",v("prenoms").length>=2],["ctel",tel10(v("ctel"))],["cville",v("cville")!==""]),regles.push(["ok",$("ok").checked],["cgu",$("cgu").checked]);
+const id=v("email"),mail=id.includes("@");
+const regles=[["email",mail?/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(id):/^[a-z0-9_-]+(\.[a-z0-9_-]+)*$/i.test(id)&&id.length>=3&&id.length<=30],["mdp",up?$("mdp").value.length>=8:$("mdp").value!==""]];
+if(up)regles.push(["ok",$("ok").checked],["cgu",$("cgu").checked]);
 const faux=regles.filter(r=>!r[1]).map(r=>$(r[0]));
 if(faux.length){faux.forEach(rouge);$("aerr").textContent=up&&!($("ok").checked&&$("cgu").checked)?"Inscription refusée : cochez les deux petites cases et corrigez les cases en rouge.":"Corrigez les cases en rouge.";$("aerr").hidden=false;
 faux[0].focus({preventScroll:true});faux[0].scrollIntoView({behavior:"smooth",block:"center"});return}
-const c={email:v("email"),password:$("mdp").value};
-if(up)c.options={data:{nom:v("nom"),prenoms:v("prenoms"),telephone:v("ctel"),ville:v("cville"),majeur:true,conditions:true}};
+const c={email:mail?id:id.toLowerCase()+PSEUDO,password:$("mdp").value};
+if(up)c.options={data:{pseudo:mail?null:id,majeur:true,conditions:true}};
 const r=up?await sb.auth.signUp(c):await sb.auth.signInWithPassword(c);
 if(r.error){$("aerr").textContent="Erreur : "+r.error.message;$("aerr").hidden=false;if(!up){rouge($("email"));rouge($("mdp"))}}
+if(r.error&&!mail&&/already registered/i.test(r.error.message))$("aerr").textContent="Ce pseudonyme est déjà pris. Choisissez-en un autre.";
 say(r.error?"Erreur : "+r.error.message:up&&!r.data.session?"Vérifiez votre e-mail pour confirmer le compte.":"Bienvenue !");
 if(!r.error){e.target.reset();modeAuth(false)}};
 /* Cases mal remplies (tous les formulaires) : rouge clignotant jusqu'à correction */
@@ -457,7 +452,7 @@ f.after(d);
 const envoi=d.querySelector("button"),etat=d.querySelector("[role=status]"),aide=d.querySelector("a");
 oubli.onclick=()=>{d.hidden=!d.hidden;if(!d.hidden)d.scrollIntoView()};
 envoi.onclick=async()=>{const e=mail.value.trim();
-if(!e||!mail.checkValidity()){etat.textContent="Écrivez d'abord une adresse e-mail valide.";return mail.focus()}
+if(!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(e)){etat.textContent="Écrivez une adresse e-mail. Avec un pseudonyme, contactez l'assistance sur WhatsApp.";return mail.focus()}
 envoi.disabled=true;etat.textContent="Envoi…";
 const{error}=await sb.auth.resetPasswordForEmail(e,{redirectTo:location.origin+location.pathname});
 etat.textContent=error?"L'envoi a échoué. Réessayez plus tard ou contactez l'assistance.":"Demande envoyée. Si un compte existe, l'e-mail arrive dans quelques minutes.";
@@ -592,6 +587,13 @@ const OFFRES={une:["À la une (3 jours)","1 100 F","Votre annonce à l'accueil e
 premium:["Premium (1 mois)","4 600 F","Vos annonces visibles à l'accueil, badge ⭐ Premium et 2 mises à la une par mois."],
 vip:["VIP (1 mois)","8 200 F","Vos annonces visibles à l'accueil et en premier, badge 👑 VIP et 5 mises à la une par mois."]};
 let actives=[];
+/* Publicité des abonnements à l'accueil */
+const abos=document.createElement("section");abos.id="abos";
+abos.append(el("h2","Faites-vous remarquer"));
+const g=el("div","","abos");
+[["premium","⭐ Premium","Badge ⭐, annonces à l'accueil, 2 mises à la une par mois"],["vip","👑 VIP","Badge 👑, affiché en premier, 5 mises à la une par mois"]].forEach(([k,nom,info])=>{
+const c=el("div","","abo "+k);c.append(el("b",nom),el("strong",OFFRES[k][1]+" / mois"),el("small",info),btn("S'abonner",()=>payer(k)));g.append(c)});
+abos.append(g);$("cats").before(abos);
 function premium(){
 fen("Comptes Premium et VIP","");const fermer=d.lastChild;
 if(user)fermer.before(btn("👛 Mon portefeuille",()=>portefeuille()));
@@ -614,7 +616,7 @@ form.onsubmit=async e=>{e.preventDefault();envoi.disabled=true;
 const x=await sb.from("paiements").insert({offre,annonce_id:a?String(a.id):null,montant:somme,moyen:moyen.value,reference:ref.value.trim()});
 if(x.error){envoi.disabled=false;etat.textContent=x.error.code==="23505"?"Cette référence a déjà été envoyée.":"Envoi impossible. Contactez l'assistance.";return}
 const l=el("a","Prévenir sur WhatsApp");l.target="_blank";l.rel="noopener";
-l.href=WA+"?text="+encodeURIComponent("Bonjour, j'ai payé "+prix+" ("+nom+") par "+moyen.value+". Référence : "+ref.value.trim()+". Mon e-mail : "+user.email);
+l.href=WA+"?text="+encodeURIComponent("Bonjour, j'ai payé "+prix+" ("+nom+") par "+moyen.value+". Référence : "+ref.value.trim()+". Mon compte : "+qui(user));
 form.replaceChildren(el("p","✅ Paiement envoyé. Nous allons le vérifier."),l)};
 fermer.before(form)}
 async function payer(offre,a){
@@ -647,7 +649,7 @@ form.onsubmit=async e=>{e.preventDefault();envoi.disabled=true;const somme=Numbe
 const x=await sb.from("paiements").insert({offre:"recharge",montant:somme,moyen:moyen.value,reference:ref.value.trim()});
 if(x.error){envoi.disabled=false;etat.textContent=x.error.code==="23505"?"Cette référence a déjà été envoyée.":"Envoi impossible. Contactez l'assistance.";return}
 const l=el("a","Prévenir sur WhatsApp");l.target="_blank";l.rel="noopener";
-l.href=WA+"?text="+encodeURIComponent("Bonjour, j'ai envoyé "+F(somme)+" par "+moyen.value+". Référence : "+ref.value.trim()+". Mon e-mail : "+user.email);
+l.href=WA+"?text="+encodeURIComponent("Bonjour, j'ai envoyé "+F(somme)+" par "+moyen.value+". Référence : "+ref.value.trim()+". Mon compte : "+qui(user));
 form.replaceChildren(el("p","✅ Demande envoyée. Nous allons la vérifier."),l)};
 fermer.before(solde,form,btn("Mon historique",mesPaiements))}
 const ETATS={attente:"⏳ En vérification",valide:"✅ Validé",refuse:"⛔ Refusé"};
@@ -660,7 +662,7 @@ const r=await q.order("cree_le",{ascending:false}).limit(100);
 if(r.error)return fermer.before(el("p","Les paiements ne sont pas encore activés."));
 if(!r.data.length)fermer.before(el("p","Aucun paiement."));
 r.data.forEach(p=>{const z=el("div","","card");const nom=p.offre==="recharge"?"Recharge":OFFRES[p.offre][0],prix=p.montant&&p.moyen!=="Portefeuille"?F(p.montant):OFFRES[p.offre]?.[1];
-z.append(el("b",nom+" : "+(p.moyen==="Abonnement"?"inclus":prix)),el("p",p.moyen+" · "+p.reference),el("small",new Date(p.cree_le).toLocaleString("fr-FR")+(gestion?" · "+p.email:" · "+ETATS[p.statut])));
+z.append(el("b",nom+" : "+(p.moyen==="Abonnement"?"inclus":prix)),el("p",p.moyen+" · "+p.reference),el("small",new Date(p.cree_le).toLocaleString("fr-FR")+(gestion?" · "+qui(p):" · "+ETATS[p.statut])));
 if(gestion){const decider=async ok=>{if(ok&&!confirm("Avez-vous bien reçu "+prix+" avec la référence "+p.reference+" ?"))return;
 const x=await sb.rpc("decider_paiement",{pid:p.id,ok});if(x.error)return alert("Erreur : "+x.error.message);await load();listePaiements(true)};
 z.append(btn("✅ Argent reçu, activer",()=>decider(true)),btn("⛔ Refuser",()=>decider(false)))}
@@ -699,7 +701,7 @@ const valider=btn("💰 Paiements à valider",()=>listePaiements(true),"gold");v
 const dessiner=draw;draw=()=>{dessiner();valider.hidden=!(user&&admin)};
 function monDauphin(){
 fen("Mon Dauphin","");const fermer=d.lastChild;
-if(user)fermer.before(el("p",user.email));
+if(user)fermer.before(el("p",qui(user)));
 const ajoute=(t,fn)=>fermer.before(btn(t,()=>{d.close();fn()}));
 if(user){ajoute("Mes annonces",mesAnnonces);ajoute("Messages",messages)}
 ajoute("Publier une annonce",poster);
@@ -848,17 +850,24 @@ draw();
 /* Accueil : uniquement les annonces payantes (à la une, Premium, VIP) */
 (()=>{
 const z=document.createElement("section");z.id="vedettes";z.hidden=true;$("cats").before(z);
+const abos=$("abos");$("cats").before(abos);
 const old=draw;
 draw=()=>{old();
 const accueil=!(f||sub||$("q").value||$("menu").style.display==="none");
 const l=accueil?ads.filter(a=>a.statut==="approuvee"&&(a.top||a.vip||a.premium)&&(user||!isR(a.cat))):[];
 const v=accueil&&admin?ads.filter(a=>a.photos_attente&&a.photos_attente.length):[];
-z.hidden=!l.length&&!v.length;
+z.hidden=!l.length&&!v.length;abos.hidden=!accueil;
 z.replaceChildren(...(v.length?[el("h2","📷 Photos à vérifier"),...v.map(carte)]:[]),...(l.length?[el("h2","⭐ Annonces à la une"),...l.map(carte)]:[]))};
 draw();
 })();
 </script>
 <style>
+.abos{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:0 0 14px}
+.abo{display:flex;flex-direction:column;gap:6px;padding:12px;border-radius:14px;color:#fff}
+.abo.premium{background:linear-gradient(145deg,#0a6c8f,#12303d)}
+.abo.vip{background:linear-gradient(145deg,#8a5a00,#2b1d00)}
+.abo b{font-size:1.05rem}.abo strong{color:#ffd45c}.abo small{flex:1;line-height:1.35}
+.abo button{margin:0;padding:8px;font-size:.85rem;background:#ffc53d;color:#222}
 #apercu{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 10px}
 #apercu div{width:72px;text-align:center;font-size:.7rem;color:#dc2626;font-weight:700}
 #apercu img{width:72px;height:72px;object-fit:cover;border-radius:8px;margin:0}
