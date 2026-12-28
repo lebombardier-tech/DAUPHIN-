@@ -248,12 +248,15 @@ c.setCustomValidity(mauvais?"Case mal remplie":"")}
 document.addEventListener("input",corrige,true);document.addEventListener("change",corrige,true);
 async function shrink(file){const b=await createImageBitmap(file),k=Math.min(1,1000/Math.max(b.width,b.height)),c=document.createElement("canvas");c.width=b.width*k;c.height=b.height*k;c.getContext("2d").drawImage(b,0,0,c.width,c.height);return new Promise(r=>c.toBlob(r,"image/jpeg",.75))}
 $("form").onsubmit=async e=>{e.preventDefault();$("envoi").disabled=true;say("Envoi en cours…");
-try{const liste=[...$("photo").files],cv=$("cat").value==="Emploi",chemins=[];
+try{const liste=[...$("photo").files],cv=$("cat").value==="Emploi",chemins=[];let ignorees=0;
 if(liste.length>(cv?1:10)){rouge($("photo"));throw new Error("10 photos maximum.")}
 for(const file of liste){
 if(cv&&(!/\.pdf$/i.test(file.name)&&file.type!=="application/pdf"||file.size>5*1024*1024)){rouge($("photo"));throw new Error("le CV doit être un fichier PDF de 5 Mo maximum.")}
-say("Envoi du fichier "+(chemins.length+1)+" sur "+liste.length+"…");
-const chemin=user.id+"/"+crypto.randomUUID()+(cv?".pdf":".jpg");const u=await sb.storage.from("photos").upload(chemin,cv?file:await shrink(file).catch(()=>{rouge($("photo"));throw new Error("la photo « "+file.name+" » ne peut pas être lue. Choisissez une image JPG ou PNG.")}),{contentType:cv?"application/pdf":"image/jpeg"});if(u.error)throw u.error;chemins.push(chemin)}
+say("Envoi du fichier "+(liste.indexOf(file)+1)+" sur "+liste.length+"…");
+const image=cv?null:await shrink(file).catch(()=>null);
+if(!cv&&!image){ignorees++;continue}
+const chemin=user.id+"/"+crypto.randomUUID()+(cv?".pdf":".jpg");const u=await sb.storage.from("photos").upload(chemin,cv?file:image,{contentType:cv?"application/pdf":"image/jpeg"});if(u.error)throw u.error;chemins.push(chemin)}
+if(ignorees&&!chemins.length){rouge($("photo"));throw new Error("aucune de ces photos ne peut être lue. Essayez avec une capture d'écran de la photo.")}
 const photo=chemins[0]||null;
 const v=i=>$(i).value.trim(),type=v("type"),ancien=edition;
 const champs={titre:v("titre"),cat:v("cat"),ville:v("ville"),prix:v("prix"),description:(type?"["+type+"] ":"")+v("desc"),tel:v("tel")};
@@ -263,7 +266,7 @@ const r=ancien?await sb.from("annonces").update(champs).eq("id",ancien.id).selec
 if(r.error)throw r.error;
 if(ancien&&!(r.data&&r.data.length))throw new Error("la modification n'est pas encore autorisée dans la base.");
 if(ancien&&photo&&fichiers(ancien).length)await sb.storage.from("photos").remove(fichiers(ancien));
-f=v("cat");sub="";if(f==="Emploi")mode="employeur";finEdition();e.target.reset();e.target.hidden=true;say(photo&&isR(champs.cat)&&!admin?"Annonce envoyée. Elle sera visible après vérification des photos.":ancien?"Annonce modifiée.":"Annonce publiée.");await load()}
+f=v("cat");sub="";if(f==="Emploi")mode="employeur";finEdition();e.target.reset();e.target.hidden=true;say((photo&&isR(champs.cat)&&!admin?"Annonce envoyée. Elle sera visible après vérification des photos.":ancien?"Annonce modifiée.":"Annonce publiée.")+(ignorees?" "+ignorees+" photo(s) illisible(s) non envoyée(s).":""));await load()}
 catch(x){say("Envoi impossible : "+x.message)}
 $("envoi").disabled=false};
 let uid;
@@ -813,6 +816,27 @@ const l=accueil?ads.filter(a=>a.statut==="approuvee"&&(a.top||a.vip||a.premium)&
 z.hidden=!l.length;
 z.replaceChildren(...(l.length?[el("h2","⭐ Annonces à la une"),...l.map(carte)]:[]))};
 draw();
+})();
+</script>
+<style>
+#apercu{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 10px}
+#apercu div{width:72px;text-align:center;font-size:.7rem;color:#dc2626;font-weight:700}
+#apercu img{width:72px;height:72px;object-fit:cover;border-radius:8px;margin:0}
+#apercu .ko img{display:none}
+#apercu .ko{border:2px solid #dc2626;border-radius:8px;height:72px;display:flex;align-items:center;justify-content:center}
+</style>
+<script>
+/* Aperçu des photos choisies ; les illisibles sont marquées en rouge */
+(()=>{
+const champ=$("photo"),z=document.createElement("div");z.id="apercu";champ.closest("label").after(z);
+const vider=()=>{z.querySelectorAll("img").forEach(i=>URL.revokeObjectURL(i.src));z.replaceChildren()};
+champ.addEventListener("change",()=>{vider();[...champ.files].forEach((f,n)=>{
+if(f.type==="application/pdf"||/\.pdf$/i.test(f.name))return;
+const c=el("div"),i=el("img");i.alt="Photo "+(n+1);
+i.onerror=()=>{c.className="ko";c.append("Photo "+(n+1)+" illisible")};
+i.src=URL.createObjectURL(f);c.append(i);z.append(c)})});
+$("form").addEventListener("reset",vider);
+new MutationObserver(()=>{if(!champ.value)vider()}).observe(champ,{attributeFilter:["accept"]});
 })();
 </script>
 </html>
