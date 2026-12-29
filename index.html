@@ -47,8 +47,12 @@ a.cv{display:inline-block;margin:6px 0;color:var(--blue);font-weight:700}
 .card .gest button.ok{color:#15803d}.card .gest button.non{color:#b91c1c}
 .card .gest button:disabled{background:#e5e7eb;color:#8a8f98;border-color:#e5e7eb;cursor:default}
 .card button.une{padding:5px 10px;font-size:.82rem;border-radius:8px}
-.galerie.plusieurs{display:flex;gap:8px;overflow-x:auto;scroll-snap-type:x mandatory}
-.galerie.plusieurs img{flex:0 0 85%;scroll-snap-align:start}
+.galerie.plusieurs{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;border-radius:10px}.galerie.plusieurs::-webkit-scrollbar{display:none}
+.galerie.plusieurs img{flex:0 0 100%;width:100%;height:260px;object-fit:contain;background:#eef1f4;margin:0;border-radius:0;scroll-snap-align:start}
+.diapo{position:relative;margin:0 0 8px}
+.diapo button{position:absolute;top:50%;transform:translateY(-50%);width:36px;height:36px;margin:0;padding:0;border-radius:50%;background:rgba(0,0,0,.5);color:#fff;font-size:1.3rem;line-height:1}
+.diapo .av{left:8px}.diapo .ap{right:8px}
+.diapo span{position:absolute;right:8px;bottom:8px;background:rgba(0,0,0,.6);color:#fff;font-size:.75rem;padding:2px 8px;border-radius:10px}
 img{width:100%;max-height:260px;object-fit:cover;border-radius:10px;margin:6px 0}
 </style>
 </head>
@@ -161,18 +165,30 @@ $("envoi").textContent="Enregistrer les modifications";$("annuler").hidden=false
 say("Modifiez votre annonce puis enregistrez.");$("form").scrollIntoView({behavior:"smooth"})}
 
 function fichiers(a){return a.photos&&a.photos.length?a.photos:a.photo?[a.photo]:[]}
+/* Diaporama à partir de deux photos */
+function aller(g,n){const t=g.children.length;g.scrollTo({left:((n+t)%t)*g.clientWidth,behavior:"smooth"})}
+const rang=g=>Math.round(g.scrollLeft/(g.clientWidth||1));
+function diapo(g){if(g.children.length<2)return g;
+const z=el("div","","diapo"),c=el("span","1 / "+g.children.length),pause=()=>{z.dataset.pause=Date.now()+8000};
+const fleche=(t,cl,pas,nom)=>{const b=btn(t,()=>{pause();aller(g,rang(g)+pas)},cl);b.setAttribute("aria-label",nom);return b};
+g.addEventListener("scroll",()=>{c.textContent=(rang(g)+1)+" / "+g.children.length},{passive:true});
+g.addEventListener("pointerdown",pause);g.addEventListener("touchstart",pause,{passive:true});
+z.append(g,fleche("‹","av",-1,"Photo précédente"),fleche("›","ap",1,"Photo suivante"),c);return z}
+if(!matchMedia("(prefers-reduced-motion: reduce)").matches)setInterval(()=>{if(document.hidden)return;
+document.querySelectorAll(".diapo").forEach(z=>{const g=z.firstChild,r=z.getBoundingClientRect();
+if(Date.now()<(z.dataset.pause||0)||!r.width||r.bottom<0||r.top>innerHeight)return;aller(g,rang(g)+1)})},3000);
 function carte(a){
 const d=el("div","","card"+(a.top?" top":"")),mine=user&&a.user_id===user.id;
 if(a.top)d.append(el("span","À LA UNE","tag"));
 if(a.photo&&a.photo.endsWith(".pdf")){const l=el("a","📄 Voir le CV (PDF)","cv");l.href=sb.storage.from("photos").getPublicUrl(a.photo).data.publicUrl;l.target="_blank";l.rel="noopener";d.append(l)}
 else if(a.photo){const l=fichiers(a).filter(n=>!n.endsWith(".pdf")),g=el("div","","galerie"+(l.length>1?" plusieurs":""));
 l.forEach(n=>{const i=el("img"),u=sb.storage.from("photos").getPublicUrl(n).data.publicUrl;i.src=u;i.alt=a.titre;i.loading="lazy";i.onclick=()=>window.open(u,"_blank");g.append(i)});
-d.append(g);if(l.length>1)d.append(el("small","📷 "+l.length+" photos : faites glisser"))}
+d.append(diapo(g))}
 d.append(el("h3",a.titre),el("small",a.cat+" · "+a.ville),el("p",a.description),el("b",a.prix),appel(a.tel));
 const att=a.photos_attente||[];
 if(att.length&&(mine||admin)){d.append(el("p","⏳ "+att.length+" photo(s) en cours de vérification"));
 if(admin){const g=el("div","","galerie"+(att.length>1?" plusieurs":""));att.forEach(n=>{const i=el("img"),u=sb.storage.from("photos").getPublicUrl(n).data.publicUrl;i.src=u;i.alt="Photo à vérifier";i.onclick=()=>window.open(u,"_blank");g.append(i)});
-d.append(g,btn("✅ Valider les photos",()=>act(sb.from("annonces").update({photo:att[0],photos:att,photos_attente:null}).eq("id",a.id),"Photos validées.")),
+d.append(diapo(g),btn("✅ Valider les photos",()=>act(sb.from("annonces").update({photo:att[0],photos:att,photos_attente:null}).eq("id",a.id),"Photos validées.")),
 btn("⛔ Refuser les photos",async()=>{if(!confirm("Refuser et effacer ces photos ?"))return;await sb.storage.from("photos").remove(att);act(sb.from("annonces").update({photos_attente:null}).eq("id",a.id),"Photos refusées.")}))}}
 if(a.statut!=="approuvee")d.append(el("p",a.statut==="attente"?"⏳ En attente de validation":"⛔ Refusée"));
 if(a.cat==="Emploi"&&!mine&&a.statut==="approuvee"){
