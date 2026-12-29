@@ -935,10 +935,9 @@ body.ordi #dnav button:hover{background:#eef4fd}
 body.ordi #dnav i{font-size:1rem;margin:0;min-height:0}
 body.ordi header #dinstall{margin:0 0 0 10px!important}
 body.ordi header div.bar:not(:has(#dinstall)) #compte{margin-left:10px!important}
-body.ordi #ddefil{position:relative;z-index:2;flex-wrap:wrap;justify-content:center;background:#00213f55;overflow:visible;padding:4px 16px}
+body.ordi #ddefil{position:relative;z-index:2;background:#00213f55;padding:4px 0}
 body.ordi #ddefil button{padding:9px 14px;font-size:.95rem;box-shadow:none!important;border-radius:6px}
 body.ordi #ddefil button:hover{background:#ffffff26}
-body.ordi #ddefil button.dbis{display:none}
 body.ordi header,body.ordi #dtitre{text-align:center}
 body.ordi #dtitre{position:relative;z-index:2;font-size:2.3rem;padding:34px 20px 8px}
 body.ordi #dsous{display:block;position:relative;z-index:2;margin:0;padding:0 20px 56px;color:#d8ecfb;font-size:1.05rem}
@@ -1010,7 +1009,17 @@ const barre=document.querySelector("header div.bar"),compte=$("compte"),main=doc
 const inst=[...document.querySelectorAll("main button")].find(b=>b.textContent.trim()==="Installer");
 if(inst){inst.getAnimations().forEach(a=>a.cancel());inst.id="dinstall";inst.removeAttribute("style");compte.before(inst);
 if(!matchMedia("(prefers-reduced-motion: reduce)").matches)inst.animate([{transform:"scale(1)"},{transform:"scale(1.07)"},{transform:"scale(1)"}],{duration:1800,iterations:Infinity})}
-const defil=$("ddefil");[...defil.children].slice(defil.children.length/2).forEach(b=>b.classList.add("dbis"));
+const defil=$("ddefil"),base=[...defil.children],serie=base.length/2;
+/* assez de copies pour défiler sans arrêt, même sur un très grand écran */
+function remplir(){const tour=defil.children[serie].offsetLeft-defil.children[0].offsetLeft;
+for(let i=0;tour>0&&defil.scrollWidth<tour+innerWidth+50&&i<serie*6;i++){const m=base[i%serie],c=el("button",m.textContent);c.type="button";c.onclick=m.onclick;defil.append(c)}}
+remplir();addEventListener("resize",remplir);
+["mouseenter","mousemove"].forEach(e=>defil.addEventListener(e,()=>defil.dispatchEvent(new Event("wheel"))));
+/* le défilement d’origine est coupé quand l’ordinateur limite les animations : on le relance */
+if(matchMedia("(prefers-reduced-motion: reduce)").matches){let x=0,arret=0,avant=performance.now();
+["pointerdown","touchstart","touchmove","wheel"].forEach(e=>defil.addEventListener(e,()=>arret=Date.now()+3000,{passive:true}));
+(function pas(t){const dt=Math.max(0,Math.min(50,t-avant));avant=t;const tour=defil.children[serie].offsetLeft-defil.children[0].offsetLeft;
+if(Date.now()<arret)x=defil.scrollLeft;else{x+=dt*0.035;if(x>=tour)x-=tour;defil.scrollLeft=x}requestAnimationFrame(pas)})(avant)}
 const sous=el("p","Immobilier, emploi, vente, services et évènements, partout en Côte d’Ivoire.");sous.id="dsous";$("dtitre").after(sous);
 /* bulles */
 function bulles(parent,n,min,max,duree){for(let i=0;i<n;i++){const s=el("span"),t=min+Math.random()*(max-min);
@@ -1042,14 +1051,16 @@ large.addEventListener("change",disposer);disposer();
 })();
 </script>
 <style>
-/* Ordinateur : « Connexion » toujours visible, « Installer » en bas à droite */
+/* Ordinateur : « Installer » et « Connexion » toujours visibles en haut */
 @media (min-width:960px){
-body.ordi header div.bar{flex-wrap:wrap;row-gap:6px}
-body.ordi header #compte{order:2;background:#00579c!important;border-color:#00579c!important;color:#fff!important;font-weight:600!important;text-decoration:none!important}
-body.ordi header #dinstall{position:fixed;right:20px;bottom:20px;z-index:30;margin:0!important;padding:11px 18px!important;font-size:15px!important;border-radius:30px!important;box-shadow:0 4px 14px #0004!important}
+body.ordi header #compte{background:#00579c!important;border-color:#00579c!important;color:#fff!important;font-weight:600!important}
+body.ordi header #dinstall{background:#ffc247!important;border-color:#ffc247!important;color:#222!important;font-size:14px!important;padding:8px 14px!important}
 }
 @media (min-width:960px) and (max-width:1239px){
-body.ordi header #compte{margin-left:auto!important}
+body.ordi header div.bar{flex-wrap:wrap;row-gap:6px}
+body.ordi header #dinstall{order:2;margin:0 0 0 auto!important}
+body.ordi header #compte{order:2;margin-left:0!important}
+body.ordi header div.bar:not(:has(#dinstall)) #compte{margin-left:auto!important}
 body.ordi #dnav{order:3;flex-basis:100%;justify-content:center;margin:0}
 }
 </style>
