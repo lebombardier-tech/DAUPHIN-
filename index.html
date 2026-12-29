@@ -1041,4 +1041,16 @@ else if(!large.matches&&origine){origine.forEach(x=>main.append(x));$("dgrille")
 large.addEventListener("change",disposer);disposer();
 })();
 </script>
+<style>
+/* Ordinateur : « Connexion » toujours visible, « Installer » en bas à droite */
+@media (min-width:960px){
+body.ordi header div.bar{flex-wrap:wrap;row-gap:6px}
+body.ordi header #compte{order:2;background:#00579c!important;border-color:#00579c!important;color:#fff!important;font-weight:600!important;text-decoration:none!important}
+body.ordi header #dinstall{position:fixed;right:20px;bottom:20px;z-index:30;margin:0!important;padding:11px 18px!important;font-size:15px!important;border-radius:30px!important;box-shadow:0 4px 14px #0004!important}
+}
+@media (min-width:960px) and (max-width:1239px){
+body.ordi header #compte{margin-left:auto!important}
+body.ordi #dnav{order:3;flex-basis:100%;justify-content:center;margin:0}
+}
+</style>
 </html>
