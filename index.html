@@ -916,4 +916,129 @@ $("form").addEventListener("reset",vider);
 new MutationObserver(()=>{if(!champ.value)vider()}).observe(champ,{attributeFilter:["accept"]});
 })();
 </script>
+<style>
+/* ===== Bouton « Installer » près de « Connexion » (tous les écrans) ===== */
+header #dinstall{margin:0 8px 0 auto!important;width:auto;flex:none;white-space:nowrap;display:flex;align-items:center;gap:5px;padding:7px 10px!important;border:1px solid #00579c!important;border-radius:4px!important;background:#fff!important;color:#00579c!important;font-size:13px!important;font-weight:600!important;box-shadow:none!important}
+header #dinstall+#compte{margin-left:0!important}
+@media (max-width:480px){header div.bar{padding:10px 8px!important;gap:6px!important}#dlogo{font-size:1.05rem!important;gap:4px!important}#dlogo img{width:28px!important;height:28px!important}#ddrap{display:none}header #dinstall{margin-right:0!important;padding:7px 7px!important;font-size:12px!important}header #compte{padding:7px 7px!important;font-size:12px!important}}
+@media (max-width:340px){#dlogo img{display:none}}
+#ddecor,#dmer{display:none}
+
+/* ===== Version ordinateur ===== */
+@media (min-width:960px){
+body.ordi{padding-bottom:0;background:linear-gradient(180deg,#eaf2f9,#f5f7fa 600px)}
+body.ordi header{position:relative;overflow:hidden;background:linear-gradient(120deg,#00325c,#00579c 45%,#0a7fb0,#00579c);background-size:300% 100%;animation:dfond 16s ease infinite}
+body.ordi header div.bar{padding:10px max(24px,calc((100% - 1320px)/2));position:relative;z-index:2;gap:14px}
+body.ordi #dnav{position:static;margin:0 0 0 auto;box-shadow:none;padding:0;background:none;gap:4px}
+body.ordi #dnav button{flex:none;max-width:none;width:auto;display:flex;align-items:center;gap:8px;padding:9px 14px;border:0;border-radius:8px;font-size:.9rem;box-shadow:none!important;white-space:nowrap}
+body.ordi #dnav button:hover{background:#eef4fd}
+body.ordi #dnav i{font-size:1rem;margin:0;min-height:0}
+body.ordi header #dinstall{margin:0 0 0 10px!important}
+body.ordi header div.bar:not(:has(#dinstall)) #compte{margin-left:10px!important}
+body.ordi #ddefil{position:relative;z-index:2;flex-wrap:wrap;justify-content:center;background:#00213f55;overflow:visible;padding:4px 16px}
+body.ordi #ddefil button{padding:9px 14px;font-size:.95rem;box-shadow:none!important;border-radius:6px}
+body.ordi #ddefil button:hover{background:#ffffff26}
+body.ordi #ddefil button.dbis{display:none}
+body.ordi header,body.ordi #dtitre{text-align:center}
+body.ordi #dtitre{position:relative;z-index:2;font-size:2.3rem;padding:34px 20px 8px}
+body.ordi #dsous{display:block;position:relative;z-index:2;margin:0;padding:0 20px 56px;color:#d8ecfb;font-size:1.05rem}
+
+body.ordi main{max-width:1320px;padding:22px 24px 90px;position:relative;z-index:1}
+body.ordi #dgrille{display:grid;grid-template-columns:230px minmax(0,1fr);gap:22px;align-items:start}
+body.ordi #dgauche{position:sticky;top:16px;max-height:calc(100vh - 32px);overflow-y:auto;scrollbar-width:thin}
+body.ordi #ddroite{grid-column:2}
+body.ordi #cats{display:flex;flex-direction:column;gap:2px;padding:10px;margin:0}
+body.ordi #cats button{flex-direction:row;justify-content:flex-start;gap:12px;width:100%;padding:8px 10px;border-radius:8px;font-size:.9rem;text-align:left;text-decoration:none}
+body.ordi #cats button span{font-size:1.25rem;width:28px;text-align:center}
+body.ordi #cats button:hover,body.ordi #cats button[aria-pressed=true]{background:#eaf3fd;color:#00579c}
+body.ordi #q{font-size:1.05rem;padding:14px 16px}
+body.ordi #menu{display:none!important}
+body.ordi #services{grid-template-columns:repeat(auto-fill,minmax(170px,1fr))!important}
+body.ordi #services select{grid-column:1/-1}
+body.ordi #list,body.ordi #vedettes{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:16px;align-items:stretch}
+body.ordi #list>:not(.card),body.ordi #vedettes>:not(.card){grid-column:1/-1;margin:6px 0 0}
+body.ordi #list>.card,body.ordi #vedettes>.card{margin:0;min-width:0;overflow-wrap:anywhere;animation:dmonte .45s ease both;transition:transform .2s,box-shadow .2s}
+body.ordi #list>.card:hover,body.ordi #vedettes>.card:hover{transform:translateY(-4px);box-shadow:0 12px 28px #0c2b3a26}
+body.ordi .card .diapo img,body.ordi .card .galerie img{height:210px;object-fit:contain;background:#eef1f4}
+body.ordi #auth,body.ordi #form{max-width:620px;margin:0 auto 16px}
+body.ordi #open{display:block;max-width:340px;margin:8px auto 14px}
+body.ordi #abos{grid-template-columns:1fr;margin:0}
+body.ordi .abos{grid-template-columns:1fr;margin:8px 0 0}
+body.ordi #abos h2{margin:0;font-size:1.1rem}
+body.ordi #inviter{margin:0}
+body.ordi #inviter h2{margin:0 0 8px;font-size:1.05rem}
+body.ordi #inviter .msg{max-height:150px;overflow:auto;font-size:.8rem}
+body.ordi #ddroite{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px}
+
+body.ordi #dmer{display:block;position:relative;height:210px;border-radius:16px;overflow:hidden;background:linear-gradient(180deg,#bfe4fb,#e9f7ff);box-shadow:0 2px 10px #0c2b3a14}
+#dmer img{position:absolute;width:74px;height:74px;margin:0;object-fit:contain;border-radius:0;left:-80px;bottom:22px;animation:dsaut 6s cubic-bezier(.45,0,.55,1) infinite;z-index:1}
+#dmer .vague{position:absolute;left:0;bottom:0;width:200%;height:60px;z-index:2;animation:dvague 7s linear infinite}
+#dmer .vague+.vague{height:48px;opacity:.7;animation-duration:4.5s;animation-direction:reverse}
+#dmer p{position:absolute;top:10px;left:14px;right:14px;margin:0;color:#00406f;font-weight:700;text-align:center;transition:opacity .5s}
+
+body.ordi #ddecor{display:block;position:fixed;inset:0;pointer-events:none;overflow:hidden;z-index:0}
+#ddecor span{position:absolute;bottom:-90px;border-radius:50%;border:1px solid #0a7fb04d;background:radial-gradient(circle at 30% 30%,#fff,#7cc4ea40 60%,#0a7fb01f);animation:dbulle linear infinite}
+body.ordi header .dbulles{position:absolute;inset:0;pointer-events:none}
+header .dbulles span{position:absolute;bottom:-40px;border-radius:50%;background:#ffffff24;animation:dbulleh linear infinite}
+
+body.ordi .dregions{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));column-gap:24px}
+body.ordi .dregions h2{grid-column:1/-1}
+body.ordi .puces{gap:8px}
+body.ordi .puces button{padding:7px 11px;font-size:.88rem}
+body.ordi #dpied{max-width:none;position:relative;z-index:1;background:#1f2a36}
+body.ordi #dpied #dpub{justify-content:center;gap:14px}
+body.ordi #dcols{max-width:900px;margin:auto;background:none}
+body.ordi #dpied #dcols button,body.ordi #dcols a{padding:5px 0;box-shadow:none!important}
+}
+@media (min-width:1180px){
+body.ordi #dgrille{grid-template-columns:230px minmax(0,1fr) 290px}
+body.ordi #ddroite{grid-column:auto;display:flex;flex-direction:column}
+}
+#dsous{display:none}
+@keyframes dfond{0%,100%{background-position:0 0}50%{background-position:100% 0}}
+@keyframes dmonte{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:none}}
+@keyframes dbulle{to{transform:translate(30px,-115vh)}}
+@keyframes dbulleh{to{transform:translateY(-420px);opacity:0}}
+@keyframes dvague{to{transform:translateX(-50%)}}
+@keyframes dsaut{0%{left:-80px;transform:translateY(20px) rotate(-30deg)}30%{transform:translateY(-48px) rotate(-10deg)}50%{left:50%;transform:translateY(25px) rotate(30deg)}75%{transform:translateY(-40px) rotate(0)}100%{left:105%;transform:translateY(20px) rotate(30deg)}}
+@media (prefers-reduced-motion:reduce){body.ordi header,body.ordi .card,#dmer *,#ddecor span,.dbulles span{animation:none!important}#ddecor,.dbulles{display:none!important}#dmer img{left:40%}}
+</style>
+<script>
+/* Version ordinateur : colonnes, animations et bouton Installer en haut */
+(()=>{
+const barre=document.querySelector("header div.bar"),compte=$("compte"),main=document.querySelector("main"),nav=$("dnav");
+const inst=[...document.querySelectorAll("main button")].find(b=>b.textContent.trim()==="Installer");
+if(inst){inst.getAnimations().forEach(a=>a.cancel());inst.id="dinstall";inst.removeAttribute("style");compte.before(inst);
+if(!matchMedia("(prefers-reduced-motion: reduce)").matches)inst.animate([{transform:"scale(1)"},{transform:"scale(1.07)"},{transform:"scale(1)"}],{duration:1800,iterations:Infinity})}
+const defil=$("ddefil");[...defil.children].slice(defil.children.length/2).forEach(b=>b.classList.add("dbis"));
+const sous=el("p","Immobilier, emploi, vente, services et évènements, partout en Côte d’Ivoire.");sous.id="dsous";$("dtitre").after(sous);
+/* bulles */
+function bulles(parent,n,min,max,duree){for(let i=0;i<n;i++){const s=el("span"),t=min+Math.random()*(max-min);
+s.style.cssText="width:"+t+"px;height:"+t+"px;left:"+(i*100/n+Math.random()*4)+"%;animation-duration:"+(duree+Math.random()*duree)+"s;animation-delay:-"+Math.random()*duree+"s";parent.append(s)}}
+const decor=el("div");decor.id="ddecor";decor.setAttribute("aria-hidden","true");bulles(decor,18,14,54,16);document.body.prepend(decor);
+const hb=el("div","","dbulles");hb.setAttribute("aria-hidden","true");bulles(hb,14,8,30,9);document.querySelector("header").prepend(hb);
+/* dauphin qui saute et conseils */
+const mer=el("div");mer.id="dmer";
+const conseils=["Publiez gratuitement votre annonce 🐬","Ne payez jamais à l’avance","Rencontrez-vous dans un lieu public","Ajoutez des photos pour être remarqué"];
+const texte=el("p",conseils[0]),dauphin=el("img");dauphin.src="icon-192.png";dauphin.alt="";
+const vague=c=>{const s=document.createElementNS("http://www.w3.org/2000/svg","svg");s.setAttribute("class","vague");s.setAttribute("viewBox","0 0 1200 60");s.setAttribute("preserveAspectRatio","none");s.setAttribute("aria-hidden","true");
+const p=document.createElementNS(s.namespaceURI,"path");p.setAttribute("d","M0 30Q75 0 150 30T300 30T450 30T600 30T750 30T900 30T1050 30T1200 30V60H0Z");p.setAttribute("fill",c);s.append(p);return s};
+mer.append(texte,dauphin,vague("#0a7fb0"),vague("#00579c"));
+let n=0;setInterval(()=>{texte.style.opacity=0;setTimeout(()=>{texte.textContent=conseils[++n%conseils.length];texte.style.opacity=1},500)},5000);
+/* régions : chaque titre reste avec ses villes, pour les ranger en colonnes */
+const regions=$("villes").lastElementChild;regions.classList.add("dregions");
+[...regions.querySelectorAll("h3")].forEach(h=>{const z=el("div"),p=h.nextElementSibling;h.before(z);z.append(h,p)});
+/* colonnes : uniquement sur grand écran, le téléphone garde sa disposition */
+const large=matchMedia("(min-width:960px)");let origine=null;
+function disposer(){
+document.body.classList.toggle("ordi",large.matches);
+if(large.matches&&!origine){origine=[...main.children];
+const g=el("div"),gauche=el("aside"),centre=el("div"),droite=el("aside");g.id="dgrille";gauche.id="dgauche";centre.id="dcentre";droite.id="ddroite";
+centre.style.minWidth="0";
+origine.forEach(x=>{if(x.id==="villes")return;if(x.id==="cats")gauche.append(x);else if(x.id==="abos"||x.id==="inviter")droite.append(x);else centre.append(x)});
+droite.prepend(mer);g.append(gauche,centre,droite);main.append(g,$("villes"));barre.firstElementChild.after(nav)}
+else if(!large.matches&&origine){origine.forEach(x=>main.append(x));$("dgrille").remove();origine=null;document.body.append(nav)}}
+large.addEventListener("change",disposer);disposer();
+})();
+</script>
 </html>
