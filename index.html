@@ -1042,10 +1042,10 @@ const large=matchMedia("(min-width:960px)");let origine=null;
 function disposer(){
 document.body.classList.toggle("ordi",large.matches);
 if(large.matches&&!origine){origine=[...main.children];
-const g=el("div"),gauche=el("aside"),centre=el("div"),droite=el("aside");g.id="dgrille";gauche.id="dgauche";centre.id="dcentre";droite.id="ddroite";
+const g=el("div"),centre=el("div"),droite=el("aside");g.id="dgrille";centre.id="dcentre";droite.id="ddroite";
 centre.style.minWidth="0";
-origine.forEach(x=>{if(x.id==="villes")return;if(x.id==="cats")gauche.append(x);else if(x.id==="abos"||x.id==="inviter")droite.append(x);else centre.append(x)});
-droite.prepend(mer);g.append(gauche,centre,droite);main.append(g,$("villes"));barre.firstElementChild.after(nav)}
+origine.forEach(x=>{if(x.id==="villes"||x.id==="cats"||x.id==="q")return;if (x.id==="abos"||x.id==="inviter")droite.append(x);else centre.append(x)});
+droite.prepend(mer);g.append(centre,droite);main.append($("q"),$("cats"),g,$("villes"));barre.firstElementChild.after(nav)}
 else if(!large.matches&&origine){origine.forEach(x=>main.append(x));$("dgrille").remove();origine=null;document.body.append(nav)}}
 large.addEventListener("change",disposer);disposer();
 })();
@@ -1063,5 +1063,29 @@ body.ordi header #compte{order:2;margin-left:0!important}
 body.ordi header div.bar:not(:has(#dinstall)) #compte{margin-left:auto!important}
 body.ordi #dnav{order:3;flex-basis:100%;justify-content:center;margin:0}
 }
+</style>
+<style>
+/* Ordinateur : vitrine des catégories avec icônes sur la page d’accueil */
+@media (min-width:960px){
+body.ordi #q{display:block;max-width:720px;margin:0 auto 22px;box-shadow:0 8px 24px #0c2b3a1f}
+body.ordi #cats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px;padding:0;margin:0 0 28px;background:none;box-shadow:none}
+body.ordi #cats::before{content:"Explorez nos catégories";grid-column:1/-1;text-align:center;font-size:1.45rem;font-weight:700;color:#00325c}
+body.ordi #cats button{flex-direction:column;justify-content:center;gap:10px;width:auto;padding:20px 10px;background:#fff;border:1px solid #e1e9f1;border-radius:16px;font-size:.98rem;text-align:center;box-shadow:0 2px 10px #0c2b3a14!important;transition:transform .2s,box-shadow .2s,border-color .2s;animation:dmonte .5s ease both}
+body.ordi #cats button span{display:flex;align-items:center;justify-content:center;width:68px;height:68px;border-radius:50%;font-size:2.1rem;background:var(--teinte,#e3f1fd);animation:dflotte 4s ease-in-out infinite}
+body.ordi #cats button:hover,body.ordi #cats button[aria-pressed=true]{background:#fff;border-color:#00579c;color:#00579c;transform:translateY(-5px);box-shadow:0 12px 26px #00579c30!important}
+body.ordi #cats button:nth-child(4n+2){--teinte:#fff0dc}
+body.ordi #cats button:nth-child(4n+3){--teinte:#e2f6e9}
+body.ordi #cats button:nth-child(4n){--teinte:#fde7ee}
+body.ordi #cats button:nth-child(2n) span{animation-delay:-2s}
+body.ordi #cats button:nth-child(3n) span{animation-delay:-1s}
+body.ordi #dgrille{grid-template-columns:minmax(0,1fr)}
+body.ordi #ddroite{grid-column:auto}
+}
+@media (min-width:1180px){
+body.ordi #cats{grid-template-columns:repeat(6,minmax(0,1fr))}
+body.ordi #dgrille{grid-template-columns:minmax(0,1fr) 290px}
+}
+@keyframes dflotte{0%,100%{transform:translateY(0)}50%{transform:translateY(-6px)}}
+@media (prefers-reduced-motion:reduce){body.ordi #cats button,body.ordi #cats button span{animation:none!important}}
 </style>
 </html>
