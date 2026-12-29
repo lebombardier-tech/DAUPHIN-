@@ -16,6 +16,7 @@
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebSite","name":"Dauphin Ivoire","url":"https://dauphin.dauphinivoire.workers.dev/"}</script>
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
 <style>
 :root{--blue:#0a6c8f;--gold:#ffc247;--line:#d5e5ec;--ink:#0c2b3a}
 *{box-sizing:border-box}body{margin:0;background:#eef6fa;color:var(--ink);font:16px/1.4 system-ui,sans-serif}
@@ -450,7 +451,8 @@ b.animate([{opacity:1,transform:"rotate(0)"},{opacity:.1,transform:"rotate(-10de
 document.getElementById("q").before(b);
 addEventListener("beforeinstallprompt",e=>{e.preventDefault();p=e});
 addEventListener("appinstalled",()=>b.remove());
-b.onclick=async()=>{if(!p)return alert("Ouvrez le menu ⋮ de Chrome puis touchez « Ajouter à l'écran d'accueil » ou « Installer l'application ».");
+b.onclick=async()=>{if(!p&&(/iPhone|iPad|iPod/.test(navigator.userAgent)||navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1))return alert("Sur iPhone : touchez le bouton Partager (le carré avec une flèche), puis « Sur l’écran d’accueil ».");
+if(!p)return alert("Ouvrez le menu ⋮ de Chrome puis touchez « Ajouter à l'écran d'accueil » ou « Installer l'application ».");
 p.prompt();await p.userChoice;p=null};})();
 </script><script>
 (()=>{const c=document.getElementById("compte");
@@ -1045,8 +1047,11 @@ if(large.matches&&!origine){origine=[...main.children];
 const g=el("div"),centre=el("div"),droite=el("aside");g.id="dgrille";centre.id="dcentre";droite.id="ddroite";
 centre.style.minWidth="0";
 origine.forEach(x=>{if(x.id==="villes"||x.id==="cats"||x.id==="q")return;if (x.id==="abos"||x.id==="inviter")droite.append(x);else centre.append(x)});
-droite.prepend(mer);g.append(centre,droite);main.append($("q"),$("cats"),g,$("villes"));barre.firstElementChild.after(nav)}
-else if(!large.matches&&origine){origine.forEach(x=>main.append(x));$("dgrille").remove();origine=null;document.body.append(nav)}}
+g.append(centre,droite);main.append($("q"),$("cats"),g,$("villes"));barre.firstElementChild.after(nav)}
+else if(!large.matches&&origine){origine.forEach(x=>main.append(x));$("dgrille").remove();origine=null;document.body.append(nav)}
+/* bannière : pleine largeur sur ordinateur, sous la recherche sur téléphone */
+if(large.matches)$("dgrille").before(mer);else $("menu").after(mer,$("cats"))}
+const dessine=draw;draw=()=>{dessine();mer.hidden=!!(f||sub||$("q").value)};
 large.addEventListener("change",disposer);disposer();
 })();
 </script>
@@ -1087,5 +1092,35 @@ body.ordi #dgrille{grid-template-columns:minmax(0,1fr) 290px}
 }
 @keyframes dflotte{0%,100%{transform:translateY(0)}50%{transform:translateY(-6px)}}
 @media (prefers-reduced-motion:reduce){body.ordi #cats button,body.ordi #cats button span{animation:none!important}}
+</style>
+<style>
+/* Bannière bleue : visible sur tous les écrans */
+#dmer{display:block;position:relative;height:130px;margin:4px 0 16px;border-radius:16px;overflow:hidden;background:linear-gradient(180deg,#bfe4fb,#e9f7ff);box-shadow:0 2px 10px #0c2b3a14}
+#dmer img{position:absolute;left:-80px;bottom:18px;width:50px;height:50px;margin:0;border-radius:0;object-fit:contain;animation:dsaut 6s cubic-bezier(.45,0,.55,1) infinite;z-index:1}
+#dmer .vague{position:absolute;left:0;bottom:0;width:200%;height:40px;z-index:2;animation:dvague 7s linear infinite}
+#dmer .vague+.vague{height:30px;opacity:.7;animation-duration:4.5s;animation-direction:reverse}
+#dmer p{position:absolute;top:10px;left:10px;right:10px;margin:0;font-size:.95rem;font-weight:700;text-align:center;color:#00406f;transition:opacity .5s}
+@media (prefers-reduced-motion:reduce){#dmer *{animation:none!important}#dmer img{left:45%}}
+@media (min-width:960px){
+body.ordi #dmer{height:160px;margin:0 0 28px}
+body.ordi #dmer img{width:70px;height:70px}
+body.ordi #dmer p{font-size:1.25rem;top:16px}
+body.ordi #list,body.ordi #vedettes{grid-template-columns:repeat(auto-fit,minmax(270px,380px));justify-content:center}
+}
+@media (min-width:960px) and (max-width:1179px){
+body.ordi #ddroite{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+/* Android et iPhone : catégories en cartes, faciles à toucher */
+@media (max-width:959px){
+main{padding-left:max(14px,env(safe-area-inset-left));padding-right:max(14px,env(safe-area-inset-right))}
+#cats{grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;padding:8px;margin:0 0 18px}
+#cats button{justify-content:flex-start;gap:6px;min-height:92px;padding:8px 2px;border-radius:12px;font-size:12px;overflow-wrap:anywhere}
+#cats button span{display:flex;align-items:center;justify-content:center;width:48px;height:48px;border-radius:50%;background:#e3f1fd;font-size:26px}
+#cats button:nth-child(4n+2) span{background:#fff0dc}
+#cats button:nth-child(4n+3) span{background:#e2f6e9}
+#cats button:nth-child(4n) span{background:#fde7ee}
+#cats button[aria-pressed=true]{background:#eaf3fd;text-decoration:none}
+}
+@media (max-width:359px){#cats{grid-template-columns:repeat(3,minmax(0,1fr))}}
 </style>
 </html>
