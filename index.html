@@ -1123,4 +1123,26 @@ main{padding-left:max(14px,env(safe-area-inset-left));padding-right:max(14px,env
 }
 @media (max-width:359px){#cats{grid-template-columns:repeat(3,minmax(0,1fr))}}
 </style>
+<style>
+#dvisites{display:flex;flex-wrap:wrap;justify-content:center;gap:6px 18px;padding:12px;background:#00325c;color:#fff;font-size:.95rem}
+#dvisites b{color:#ffc247;font-size:1.1rem}
+</style>
+<script>
+/* Compteur de visiteurs : chaque appareil est compté une fois par jour, seul l’administrateur voit les chiffres */
+(()=>{
+async function compter(nouveau){
+const {data,error}=await sb.rpc("compter_visite",{nouveau});
+const ancien=document.getElementById("dvisites");if(ancien)ancien.remove();
+if(error||!data)return false;
+if(data.total!==undefined){const bloc=document.createElement("div");bloc.id="dvisites";
+[["👥 Visiteurs : ",data.total],["📅 Aujourd’hui : ",data.jour]].forEach(([t,n])=>{const s=document.createElement("span"),b=document.createElement("b");b.textContent=Number(n).toLocaleString("fr-FR");s.append(t,b);bloc.append(s)});
+document.getElementById("dpied").prepend(bloc)}
+return true}
+const jour=new Date().toISOString().slice(0,10);let nouveau=true;
+try{nouveau=localStorage.getItem("dvisite")!==jour}catch(e){}
+compter(nouveau).then(ok=>{if(ok)try{localStorage.setItem("dvisite",jour)}catch(e){}
+/* les chiffres apparaissent à la connexion de l’administrateur et disparaissent à la déconnexion */
+sb.auth.onAuthStateChange(()=>setTimeout(()=>compter(false),0))});
+})();
+</script>
 </html>
