@@ -1414,4 +1414,34 @@ load=async()=>{await l0();await Promise.all([chargerAttente(),chargerAbos()]);dr
 Promise.all([chargerAttente(),chargerAbos()]).then(()=>draw());
 })();
 </script>
+<style>
+#dzoom{position:fixed;inset:0;width:100%;height:100%;height:100dvh;max-width:100%;max-height:100%;margin:0;padding:0;border:0;background:#000;color:#fff;overflow:hidden}
+#dzoom .bande{display:flex;width:100%;height:100%;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none}
+#dzoom .bande div{flex:0 0 100%;height:100%;display:flex;align-items:center;justify-content:center;scroll-snap-align:center;scroll-snap-stop:always}
+#dzoom .bande img{width:100%;height:100%;object-fit:contain;margin:0;border-radius:0;cursor:pointer}
+#dzoom button{position:absolute;z-index:2;width:48px;height:48px;margin:0;padding:0;border:0;border-radius:50%;background:rgba(0,0,0,.55);color:#fff;font-size:1.8rem;line-height:1}
+#dzoom .x{top:12px;right:12px}#dzoom .av{left:8px;top:calc(50% - 24px)}#dzoom .ap{right:8px;top:calc(50% - 24px)}
+#dzoom span{position:absolute;bottom:16px;left:0;right:0;text-align:center;text-shadow:0 0 4px #000;pointer-events:none}
+</style>
+<script>
+/* Photos en plein écran : glisser au doigt, toucher la photo ou les flèches pour défiler */
+(()=>{
+const z=document.createElement("dialog");z.id="dzoom";z.setAttribute("aria-label","Photos en grand");document.body.append(z);
+let g,compte,n=0;
+const rang=()=>Math.round(g.scrollLeft/(g.clientWidth||1));
+const aller=i=>g.scrollTo({left:(i+n)%n*g.clientWidth,behavior:"smooth"});
+function ouvrir(photos,debut){
+n=photos.length;g=el("div","","bande");compte=el("span","");
+photos.forEach(p=>{const c=el("div"),i=el("img");i.src=p.src;i.alt=p.alt;i.onclick=()=>{if(n>1)aller(rang()+1)};c.append(i);g.append(c)});
+const b=(t,cl,nom,fn)=>{const x=btn(t,fn,cl);x.type="button";x.setAttribute("aria-label",nom);return x};
+z.replaceChildren(g,b("×","x","Fermer",()=>z.close()),compte);
+if(n>1)z.append(b("‹","av","Photo précédente",()=>aller(rang()-1)),b("›","ap","Photo suivante",()=>aller(rang()+1)));
+const maj=()=>{compte.textContent=n>1?(rang()+1)+" / "+n:""};
+g.addEventListener("scroll",maj,{passive:true});
+z.showModal();g.scrollLeft=debut*g.clientWidth;maj()}
+z.addEventListener("keydown",e=>{if(n>1&&e.key==="ArrowRight")aller(rang()+1);if(n>1&&e.key==="ArrowLeft")aller(rang()-1)});
+document.addEventListener("click",e=>{const i=e.target.closest&&e.target.closest(".galerie img");if(!i)return;
+e.stopPropagation();e.preventDefault();const l=[...i.closest(".galerie").querySelectorAll("img")];ouvrir(l,l.indexOf(i))},true);
+})();
+</script>
 </html>
