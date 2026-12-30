@@ -470,12 +470,12 @@ f.after(d);
 const envoi=d.querySelector("button"),etat=d.querySelector("[role=status]"),aide=d.querySelector("a");
 oubli.onclick=()=>{d.hidden=!d.hidden;if(!d.hidden)d.scrollIntoView()};
 envoi.onclick=async()=>{const e=mail.value.trim();
-if(!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(e)){etat.textContent="Écrivez une adresse e-mail. Avec un pseudonyme, contactez l'assistance sur WhatsApp.";return mail.focus()}
+if(!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(e)){etat.textContent="Écrivez une adresse e-mail. Avec un pseudonyme, utilisez votre code de récupération ci-dessous.";return mail.focus()}
 envoi.disabled=true;etat.textContent="Envoi…";
 const{error}=await sb.auth.resetPasswordForEmail(e,{redirectTo:location.origin+location.pathname});
 etat.textContent=error?"L'envoi a échoué. Réessayez plus tard ou contactez l'assistance.":"Demande envoyée. Si un compte existe, l'e-mail arrive dans quelques minutes.";
 setTimeout(()=>envoi.disabled=false,60000)};
-aide.onclick=()=>{aide.href="https://wa.me/"+WHATSAPP+"?text="+encodeURIComponent("Bonjour, je n'arrive pas à retrouver mon compte Dauphin Ivoire. Mon e-mail : "+mail.value.trim())};
+aide.onclick=()=>{aide.href="https://wa.me/"+WHATSAPP+"?text="+encodeURIComponent("Bonjour, je n'arrive pas à retrouver mon compte Dauphin Ivoire. Mon pseudonyme ou e-mail : "+mail.value.trim())};
 aide.onclick();
 const ch=document.createElement("button");ch.type="button";ch.textContent="Changer mon mot de passe";
 ch.style.cssText=lien+";margin:0 auto";ch.hidden=true;document.getElementById("q").before(ch);
@@ -1166,6 +1166,45 @@ if(a.statut==="approuvee"){const p=el("p",texte(String(a.id)),"dvues");p.dataset
 if(!(user&&a.user_id===user.id))oeil.observe(p)} /* l'auteur ne compte pas ses propres vues */
 return z};
 draw();
+})();
+</script>
+<style>
+#dcode input{margin:6px 0}
+.dsecret{display:block;font:700 1.5rem monospace;letter-spacing:3px;text-align:center;background:#fff7e0;border:1px dashed #c98a00;border-radius:8px;padding:10px;margin:8px 0;user-select:all}
+</style>
+<script>
+/* Récupération des comptes à pseudonyme avec un code à usage unique */
+(()=>{
+const aide=[...document.querySelectorAll("a")].find(a=>a.textContent.includes("Contacter l'assistance")&&a.closest(".card"));
+if(!aide)return;
+const champ=(type,txt,max)=>{const i=el("input");i.type=type;i.placeholder=txt;i.maxLength=max;i.autocapitalize="none";i.autocomplete=type==="password"?"new-password":"off";i.setAttribute("aria-label",txt);return i};
+/* 1. le client : pseudonyme + code + nouveau mot de passe */
+const bloc=el("div");bloc.id="dcode";
+const p=champ("text","Votre pseudonyme",30),c=champ("text","Code de récupération",20),m=champ("password","Nouveau mot de passe (8 caractères minimum)",72),etat=el("p");
+etat.setAttribute("role","status");
+const ok=btn("Récupérer mon compte",async()=>{
+if(!p.value.trim()||!c.value.trim()||m.value.length<8){etat.textContent="Remplissez les trois cases (mot de passe : 8 caractères minimum).";return}
+ok.disabled=true;etat.textContent="Vérification…";
+const{data,error}=await sb.rpc("recuperer_compte",{pseudo:p.value.trim(),code:c.value,nouveau:m.value});ok.disabled=false;
+if(error){etat.textContent="Service indisponible. Contactez l'assistance.";return}
+if(data==="ok"){const r=await sb.auth.signInWithPassword({email:p.value.trim().toLowerCase()+PSEUDO,password:m.value});c.value=m.value="";
+etat.textContent=r.error?"Mot de passe changé. Connectez-vous.":"Compte récupéré, vous êtes connecté.";if(!r.error){$("auth").hidden=true;say("Compte récupéré. Bienvenue !")}}
+else etat.textContent=data==="bloque"?"Trop d'essais. Réessayez dans une heure.":data==="mdp"?"Mot de passe trop court ou trop long.":"Pseudonyme ou code incorrect."});
+bloc.append(el("b","Compte avec pseudonyme ?"),el("p","Entrez votre code de récupération. Pas de code ? Contactez l'assistance ci-dessous."),p,c,m,ok,etat);
+aide.before(bloc);
+/* 2. connecté : mon code de secours. Administrateur : code pour un client */
+const zone=el("div"),resultat=el("div");resultat.className="card";resultat.hidden=true;
+function montrer(code,texte){const x=el("span",code.match(/.{4}/g).join("-"),"dsecret");resultat.replaceChildren(el("p",texte),x,btn("📋 Copier le code",()=>navigator.clipboard.writeText(x.textContent).then(()=>say("Code copié."),()=>say("Touchez le code pour le sélectionner."))),btn("Fermer",()=>{resultat.hidden=true;resultat.replaceChildren()}));resultat.hidden=false;resultat.scrollIntoView({behavior:"smooth",block:"center"})}
+async function demander(pseudo){const{data,error}=await sb.rpc("creer_code",{pseudo});
+if(error||!data||data.erreur||!data.code){alert((data&&data.erreur)||"Impossible de créer le code. Le script Supabase est-il installé ?");return null}return data}
+const moi=btn("🔑 Obtenir mon code de secours",async()=>{if(!confirm("Créer un nouveau code ? L’ancien ne marchera plus."))return;const d=await demander(null);
+if(d)montrer(d.code,"Notez ce code et gardez-le secret. Il permet de récupérer votre compte une seule fois.")});
+const chef=btn("🛟 Créer un code pour un client",async()=>{const n=prompt("Pseudonyme du client :");if(!n||!n.trim())return;const d=await demander(n.trim());
+if(d)montrer(d.code,"Vérifiez d’abord que la personne écrit depuis l’un de ces numéros : "+(d.tels||"aucune annonce, identité impossible à vérifier par numéro")+". Code pour « "+n.trim()+" », valable 24 h.")});
+zone.append(moi,chef);zone.hidden=true;moi.hidden=chef.hidden=true;
+$("msg").before(zone,resultat);
+function maj(){moi.hidden=!(user&&user.email.endsWith(PSEUDO));chef.hidden=!(user&&admin);zone.hidden=moi.hidden&&chef.hidden;if(!user){resultat.hidden=true;resultat.replaceChildren()}}
+const avant=draw;draw=()=>{avant();maj()};maj();
 })();
 </script>
 </html>
