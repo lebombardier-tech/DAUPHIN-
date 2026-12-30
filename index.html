@@ -1207,4 +1207,67 @@ function maj(){moi.hidden=!(user&&user.email.endsWith(PSEUDO));chef.hidden=!(use
 const avant=draw;draw=()=>{avant();maj()};maj();
 })();
 </script>
+<style>
+#dserieux,#dengage{border:0;padding:0;margin:0;min-width:0}
+#dserieux[disabled],#dengage[disabled]{display:none}
+#dserieux label,#dengage label{display:block;font-size:.9rem;font-weight:600;margin:8px 0 0}
+#dserieux input,#dserieux select,#dserieux textarea{font-weight:400}
+#dserieux .duo{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+#dserieux h3{margin:4px 0;color:#b4235a}
+#dengage label{display:flex;gap:8px;align-items:flex-start;font-weight:400}
+#dengage input{width:auto;margin:3px 0 0}
+.card>p{white-space:pre-line;overflow-wrap:anywhere}
+</style>
+<script>
+/* Rencontres : formulaire de relation sérieuse */
+(()=>{
+const bloc=el("fieldset");bloc.id="dserieux";bloc.disabled=true;
+const lab=(t,c)=>{const l=el("label",t);l.append(c);return l};
+const saisie=(max,ph,oblig)=>{const i=el("input");i.maxLength=max;i.placeholder=ph;i.required=!!oblig;return i};
+const liste=(vide,choix,oblig)=>{const s=el("select");s.append(new Option(vide,""),...choix.map(c=>new Option(c)));s.required=!!oblig;return s};
+const nombre=(oblig)=>{const i=el("input");i.type="number";i.min=18;i.max=99;i.inputMode="numeric";i.required=!!oblig;i.placeholder="18 ans minimum";return i};
+const zone=(max,ph)=>{const t=el("textarea");t.rows=2;t.maxLength=max;t.placeholder=ph;t.required=true;t.minLength=10;return t};
+const P={prenom:saisie(20,"Prénom ou surnom",true),age:nombre(true),sexe:liste("Choisir",["Homme","Femme"],true),cherche:liste("Choisir",["une femme","un homme"],true),
+min:nombre(),max:nombre(),statut:liste("Choisir",["Célibataire","Divorcé(e)","Veuf(ve)"],true),enfants:liste("Choisir",["Sans enfant","Avec enfant(s)"],true),
+metier:saisie(25,"Facultatif"),religion:saisie(15,"Facultatif"),moi:zone(90,"Votre caractère, vos valeurs…"),attente:zone(60,"Les qualités que vous recherchez…")};
+const duo=(a,b)=>{const d=el("div","","duo");d.append(a,b);return d};
+const reste=el("small");
+bloc.append(el("h3","❤️ Mon profil pour une relation sérieuse"),
+duo(lab("Prénom",P.prenom),lab("Âge",P.age)),duo(lab("Je suis",P.sexe),lab("Je cherche",P.cherche)),
+duo(lab("Âge souhaité : de",P.min),lab("à",P.max)),duo(lab("Situation",P.statut),lab("Enfants",P.enfants)),
+duo(lab("Profession",P.metier),lab("Religion",P.religion)),lab("Quelques mots sur moi",P.moi),lab("La personne que je recherche",P.attente),reste);
+$("ville").before(bloc);
+const engage=el("fieldset");engage.id="dengage";engage.disabled=true;
+const coche=el("input");coche.type="checkbox";coche.required=true;const lc=el("label");lc.append(coche,el("span","J’ai 18 ans ou plus, je cherche une relation sérieuse et je ne propose ni ne demande d’argent."));engage.append(lc);
+$("envoi").before(engage);
+const caches=["titre","prix","desc"];let actif=false;
+function composer(){if(!actif)return;
+const v=k=>P[k].value.trim().replace(/\s+/g," "),a=v("min"),b=v("max");
+$("titre").value=(v("prenom")+", "+v("age")+" ans, cherche "+v("cherche")).slice(0,70);$("prix").value="";
+const tranche=a&&b?" de "+a+" à "+b+" ans":a?" de "+a+" ans ou plus":b?" de "+b+" ans au plus":"";
+$("desc").value=[v("sexe"),v("age")+" ans",v("statut"),v("enfants"),v("metier")&&"Métier : "+v("metier"),v("religion")&&"Religion : "+v("religion")].filter(Boolean).join(" · ")+"\nÀ propos : "+v("moi")+"\nJe recherche "+v("cherche")+tranche+" : "+v("attente");
+const n=$("desc").value.length+19;reste.textContent="Longueur du profil : "+n+" / 350";
+P.moi.setCustomValidity(n>350?"Profil trop long : raccourcissez un peu.":"");
+P.max.setCustomValidity(a&&b&&+b<+a?"Doit être supérieur au premier âge.":"")}
+function adapter(){const oui=$("cat").value===SERIEUX,t=$("type");
+caches.forEach(i=>{$(i).hidden=oui;if(!oui&&actif)$(i).value=""});
+$("titre").required=!oui;$("desc").required=!oui;
+bloc.disabled=engage.disabled=!oui;actif=oui;t.required=oui;
+if(oui){const x=t.value;t.replaceChildren(new Option("Mon objectif : choisir",""),new Option("Mariage"),new Option("Relation durable"));t.value=x;t.hidden=false;reste.textContent=""}}
+const type0=majType;majType=()=>{type0();adapter()};
+$("cat").addEventListener("change",adapter);
+bloc.addEventListener("input",composer);bloc.addEventListener("change",composer);
+$("envoi").addEventListener("click",composer);
+$("form").addEventListener("reset",()=>{reste.textContent="";P.moi.setCustomValidity("");P.max.setCustomValidity("")});
+/* modification d’une annonce : les cases sont remplies à nouveau */
+const modif0=modifier;modifier=a=>{Object.values(P).forEach(c=>c.value="");coche.checked=false;modif0(a);if(!actif)return;
+const d=$("desc").value,[l1="",l2="",l3=""]=d.split("\n"),parts=l1.split(" · ");
+if(l2.startsWith("À propos : ")){P.prenom.value=a.titre.split(",")[0];P.sexe.value=parts[0];P.age.value=parseInt(parts[1])||"";P.statut.value=parts[2]||"";P.enfants.value=parts[3]||"";
+parts.slice(4).forEach(x=>{if(x.startsWith("Métier : "))P.metier.value=x.slice(9);if(x.startsWith("Religion : "))P.religion.value=x.slice(11)});
+P.moi.value=l2.slice(11);const m=/^Je recherche (une femme|un homme)(.*?) : (.*)$/.exec(l3);
+if(m){P.cherche.value=m[1];P.attente.value=m[3];let r;if(r=/de (\d+) à (\d+)/.exec(m[2])){P.min.value=r[1];P.max.value=r[2]}else if(r=/de (\d+) ans ou/.exec(m[2]))P.min.value=r[1];else if(r=/de (\d+) ans au/.exec(m[2]))P.max.value=r[1]}
+composer()}else P.moi.value=d.slice(0,90)};
+adapter();
+})();
+</script>
 </html>
