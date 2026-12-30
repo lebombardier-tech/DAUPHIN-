@@ -1145,4 +1145,27 @@ compter(nouveau).then(ok=>{if(ok)try{localStorage.setItem("dvisite",jour)}catch(
 sb.auth.onAuthStateChange(()=>setTimeout(()=>compter(false),0))});
 })();
 </script>
+<style>.dvues{margin:10px 0 0;padding-top:8px;border-top:1px solid #e5ebf0;text-align:right;font-size:.85rem;color:#566b78}</style>
+<script>
+/* Nombre de vues au bas de chaque annonce : une vue par appareil et par jour, quand l'annonce est à l'écran */
+(async()=>{
+const {data,error}=await sb.rpc("lire_vues");
+if(error||!data||Array.isArray(data))return; /* rien n'est affiché tant que la base n'est pas prête */
+const vues=data,jour=new Date().toISOString().slice(0,10);
+let vus={jour,ids:[]};try{const x=JSON.parse(localStorage.getItem("dvues"));if(x&&x.jour===jour)vus=x}catch(e){}
+const texte=id=>{const n=Number(vues[id]||0);return "👁 "+n.toLocaleString("fr-FR")+(n>1?" vues":" vue")};
+const oeil=new IntersectionObserver(l=>l.forEach(async e=>{
+if(!e.isIntersecting)return;oeil.unobserve(e.target);
+const id=e.target.dataset.id;if(vus.ids.includes(id))return;vus.ids.push(id);
+const r=await sb.rpc("compter_vue",{annonce:id});if(r.error||!r.data)return;
+try{localStorage.setItem("dvues",JSON.stringify(vus))}catch(x){}
+vues[id]=r.data;document.querySelectorAll('.dvues[data-id="'+id+'"]').forEach(p=>p.textContent=texte(id))}),{threshold:.6});
+const avant=carte;
+carte=a=>{const z=avant(a);
+if(a.statut==="approuvee"){const p=el("p",texte(String(a.id)),"dvues");p.dataset.id=String(a.id);z.append(p);
+if(!(user&&a.user_id===user.id))oeil.observe(p)} /* l'auteur ne compte pas ses propres vues */
+return z};
+draw();
+})();
+</script>
 </html>
