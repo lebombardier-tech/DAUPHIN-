@@ -13,6 +13,7 @@
 <meta property="og:url" content="https://dauphin.dauphinivoire.workers.dev/">
 <meta property="og:image" content="https://dauphin.dauphinivoire.workers.dev/icon-512.png">
 <meta property="og:type" content="website">
+<script>var enAttente=new Set()</script>
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebSite","name":"Dauphin Ivoire","url":"https://dauphin.dauphinivoire.workers.dev/"}</script>
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icon-192.png">
@@ -606,6 +607,7 @@ return z};
 /* Lien de paiement Wave Business, à coller entre les guillemets quand vous l'aurez */
 const LIEN_WAVE="";
 const COMPTES=[["Wave","0797389094"],["Orange Money","0797389094"],["Moov Money","0151611414"]];
+window.COMPTES=COMPTES;
 const OFFRES={une:["À la une (3 jours)","1 100 F","Votre annonce à l'accueil et en tête de liste pendant 3 jours."],
 premium:["Premium (1 mois)","4 600 F","Vos annonces visibles à l'accueil, badge ⭐ Premium et 2 mises à la une par mois."],
 vip:["VIP (1 mois)","8 200 F","Vos annonces visibles à l'accueil et en premier, badge 👑 VIP et 5 mises à la une par mois."]};
@@ -645,13 +647,15 @@ btn("Copier le numéro",async()=>{try{await navigator.clipboard.writeText(COMPTE
 ref,envoi,etat,el("small","Le service est activé dès que le paiement est vérifié."));
 form.onsubmit=async e=>{e.preventDefault();envoi.disabled=true;
 const x=await sb.from("paiements").insert({offre,annonce_id:a?String(a.id):null,montant:somme,moyen:moyen.value,reference:ref.value.trim()});
-if(x.error){envoi.disabled=false;etat.textContent=x.error.code==="23505"?"Cette référence a déjà été envoyée.":"Envoi impossible. Contactez l'assistance.";return}
+if(x.error){envoi.disabled=false;etat.textContent=x.error.code==="23505"?"Cette référence a déjà été envoyée.":x.error.code==="P0001"?x.error.message:"Envoi impossible. Contactez l'assistance.";return}
+if(a){enAttente.add(String(a.id));draw()}
 const l=el("a","Prévenir sur WhatsApp");l.target="_blank";l.rel="noopener";
 l.href=WA+"?text="+encodeURIComponent("Bonjour, j'ai payé "+prix+" ("+nom+") par "+moyen.value+". Référence : "+ref.value.trim()+". Mon compte : "+qui(user));
 form.replaceChildren(el("p","✅ Paiement envoyé. Nous allons le vérifier."),l)};
 fermer.before(form)}
 async function payer(offre,a){
 if(!user){d.close();return besoinCompte()}
+if(a&&await paiementBloque(a))return;
 const r=await sb.rpc("solde");if(d.open)d.close();
 const [nom,prix,info]=OFFRES[offre];fen(nom+" : "+prix,"");const fermer=d.lastChild;
 if(r.error)return fermer.before(el("p","Le portefeuille n'est pas encore activé."));
@@ -709,7 +713,7 @@ ads.sort((x,y)=>rang(y)-rang(x));draw()};
 const carteSimple=carte;
 carte=a=>{const z=carteSimple(a);
 if(a.vip||a.premium)z.prepend(el("span",a.vip?"👑 VIP":"⭐ Premium","tag"));
-if(user&&a.user_id===user.id&&a.statut!=="refusee"&&!a.une){
+if(user&&a.user_id===user.id&&a.statut!=="refusee"&&!a.une&&!isR(a.cat)&&!enAttente.has(String(a.id))){
 const ok=a.statut==="approuvee";
 z.append(btn("⭐ Mettre à la une : 1 100 F (3 jours)",()=>{if(ok)return payer("une",a);
 fen("Mettre à la une","<p>Votre annonce doit d'abord être validée. Ensuite, vous pourrez la mettre à la une pour 1 100 F. Vous pouvez déjà recharger votre portefeuille.</p>");
@@ -720,7 +724,7 @@ return z};
 function payerService(){
 if(!user)return besoinCompte();
 if(d.open)d.close();fen("Payer un service","");const fermer=d.lastChild;
-const mes=ads.filter(a=>a.user_id===user.id&&a.statut==="approuvee"&&!a.une),choix=el("select");
+const mes=ads.filter(a=>a.user_id===user.id&&a.statut==="approuvee"&&!a.une&&!isR(a.cat)&&!enAttente.has(String(a.id))),choix=el("select");
 mes.forEach(a=>choix.append(new Option(a.titre,a.id)));
 Object.entries(OFFRES).forEach(([k,[nom,prix,info]])=>{const z=el("div","","card");z.append(el("b",nom+" : "+prix),el("p",info));
 if(k!=="une")z.append(btn("Payer",()=>payer(k)));
@@ -885,7 +889,7 @@ const abos=$("abos");$("cats").before(abos);
 const old=draw;
 draw=()=>{old();
 const accueil=!(f||sub||$("q").value||$("menu").style.display==="none");
-const l=accueil?ads.filter(a=>a.statut==="approuvee"&&(a.top||a.vip||a.premium)&&(user||!isR(a.cat))):[];
+const l=accueil?ads.filter(a=>a.statut==="approuvee"&&(a.top||a.vip||a.premium)&&!isR(a.cat)):[];
 const v=accueil&&admin?ads.filter(a=>a.photos_attente&&a.photos_attente.length):[];
 z.hidden=!l.length&&!v.length;abos.hidden=$("inviter").hidden=!accueil;
 z.replaceChildren(...(v.length?[el("h2","📷 Photos à vérifier"),...v.map(carte)]:[]),...(l.length?[el("h2","⭐ Annonces à la une"),...l.map(carte)]:[]))};
@@ -1317,6 +1321,97 @@ let total=0,vues=0;document.querySelectorAll(".card[data-ville]").forEach(z=>{z.
 rien.hidden=!(choix&&total&&!vues)}
 const d0=draw;draw=()=>{d0();filtrer()};
 s.onchange=()=>draw();draw();
+})();
+</script>
+<style>
+#drenc{border:2px solid #e0567a;border-radius:16px;padding:10px 12px;margin:0 0 14px}
+#drenc h2{margin:4px 0}
+#drenc .liste{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:10px}
+</style>
+<script>
+/* Rencontres : gratuites et à la une 2 jours dès la publication, puis abonnement 1 350 F par mois.
+   Visiteurs : contact après connexion. Paiement : un seul à la fois par annonce. */
+async function chargerAttente(){
+if(!user){enAttente=new Set();return}
+const r=await sb.from("paiements").select("annonce_id").eq("user_id",user.id).eq("statut","attente");
+enAttente=new Set((r.data||[]).filter(p=>p.annonce_id).map(p=>String(p.annonce_id)))}
+async function paiementBloque(a){
+await chargerAttente();
+const o=await sb.rpc("offres_actives");
+const active=(o.data||[]).some(x=>x.offre==="une"&&String(x.annonce_id)===String(a.id));
+const m=enAttente.has(String(a.id))?"Un paiement pour cette annonce est déjà en vérification. Attendez sa validation.":
+active?"Cette annonce est déjà à la une. Vous pourrez repayer après la fin du délai.":"";
+if(m){document.querySelectorAll("dialog[open]").forEach(x=>x.close());alert(m);draw()}
+return !!m}
+(()=>{
+const PRIX="1 350 F",DEUX_JOURS=48*3600*1000;
+let fins={},mesAbos={},aValider=[];
+const jour=t=>new Date(t).toLocaleString("fr-FR",{day:"2-digit",month:"long",hour:"2-digit",minute:"2-digit"});
+const finGratuite=a=>new Date(a.publiee_le||a.cree_le).getTime()+DEUX_JOURS;
+const dlg=el("dialog");dlg.id="dabo";document.body.append(dlg);
+function fenetre(titre){const h=el("h3",titre),f=btn("Fermer",()=>dlg.close());dlg.replaceChildren(h,f);if(!dlg.open)dlg.showModal();return f}
+function souscrire(a){
+const id=String(a.id),fermer=fenetre("Rester à la une : "+PRIX+" / mois");
+const form=el("form"),moyen=el("select"),num=el("p"),ref=el("input"),envoi=el("button","J'ai payé, envoyer"),etat=el("p");
+COMPTES.forEach(c=>moyen.append(new Option(c[0])));
+const maj=()=>{num.textContent="Envoyez "+PRIX+" au "+COMPTES[moyen.selectedIndex][1]+" ("+moyen.value+")."};moyen.onchange=maj;maj();
+ref.required=true;ref.minLength=4;ref.maxLength=60;ref.placeholder="ID de la transaction (voir le reçu)";
+form.append(el("p","Votre annonce reste à la une pendant un mois, à partir de la validation du paiement."),moyen,num,ref,envoi,etat);
+form.onsubmit=async e=>{e.preventDefault();envoi.disabled=true;
+const x=await sb.rpc("demander_abonnement_rencontre",{annonce:id,moyen:moyen.value,reference:ref.value.trim()});
+if(x.error){envoi.disabled=false;etat.textContent=x.error.code==="P0001"?x.error.message:"Envoi impossible. Contactez l'assistance.";return}
+mesAbos[id]={statut:"attente"};
+const l=el("a","Prévenir sur WhatsApp");l.target="_blank";l.rel="noopener";
+l.href="https://wa.me/2250151611414?text="+encodeURIComponent("Bonjour, j'ai payé "+PRIX+" (abonnement rencontres) par "+moyen.value+". Référence : "+ref.value.trim()+". Mon compte : "+qui(user));
+form.replaceChildren(el("p","✅ Paiement envoyé. Nous allons le vérifier."),l);draw()};
+fermer.before(form)}
+function valider(){
+const fermer=fenetre("Abonnements rencontres à valider");
+if(!aValider.length)fermer.before(el("p","Aucun paiement en attente."));
+aValider.forEach(p=>{const z=el("div","","card"),a=ads.find(a=>String(a.id)===p.annonce_id);
+const decider=async ok=>{if(ok&&!confirm("Avez-vous bien reçu "+PRIX+" avec la référence "+p.reference+" ?"))return;
+const x=await sb.rpc("decider_abonnement_rencontre",{demande:p.id,ok});if(x.error)return alert("Erreur : "+x.error.message);await load();valider()};
+z.append(el("b",a?a.titre:"Annonce "+p.annonce_id),el("p",p.moyen+" · "+p.reference),el("small",jour(p.cree_le)),
+btn("✅ Argent reçu, activer",()=>decider(true)),btn("⛔ Refuser",()=>decider(false)));fermer.before(z)})}
+async function chargerAbos(){
+const r=await sb.rpc("rencontres_abonnees");
+fins={};(r.data||[]).forEach(x=>fins[x.annonce_id]=x.expire_le);
+mesAbos={};aValider=[];
+if(user){const m=await sb.from("abonnements_rencontres").select("*").order("cree_le",{ascending:true});
+(m.data||[]).forEach(p=>{if(p.user_id===user.id)mesAbos[p.annonce_id]=p;if(admin&&p.statut==="attente")aValider.push(p)})}}
+function placer(){
+ads.forEach(a=>{if(!isR(a.cat))return;
+if(a.topBase===undefined)a.topBase=!!a.top;
+a.top=a.topBase||a.statut==="approuvee"&&(finGratuite(a)>Date.now()||!!fins[String(a.id)])});
+ads.sort((x,y)=>(isR(y.cat)&&y.top?1:0)-(isR(x.cat)&&x.top?1:0))}
+const c0=carte;
+carte=a=>{const z=c0(a);
+if(!isR(a.cat)){if(user&&a.user_id===user.id&&enAttente.has(String(a.id)))z.append(el("p","⏳ Paiement en vérification pour cette annonce."));return z}
+if(!user){const n=z.querySelector(".contact");if(n&&a.statut==="approuvee")n.replaceWith(btn("🔒 Se connecter pour contacter (18 ans et plus)",()=>besoinCompte()))}
+else if(a.user_id===user.id&&a.statut==="approuvee"){
+const id=String(a.id),p=mesAbos[id];
+if(fins[id])z.append(el("p","✅ Abonnement actif : à la une jusqu'au "+jour(fins[id])+"."));
+else{if(finGratuite(a)>Date.now())z.append(el("p","🎁 Gratuit : à la une jusqu'au "+jour(finGratuite(a))+"."));
+if(p&&p.statut==="attente")z.append(el("p","⏳ Paiement de l'abonnement en vérification."));
+else z.append(btn("⭐ Rester à la une : "+PRIX+" / mois",()=>souscrire(a),"gold une"))}}
+return z};
+const z=el("section");z.id="drenc";z.hidden=true;($("vedettes")||$("cats")).before(z);
+const chef=btn("",valider,"gold");chef.hidden=true;z.before(chef);
+const rencontres=()=>ads.filter(a=>isR(a.cat)&&a.statut==="approuvee");
+const d0=draw;
+draw=()=>{placer();d0();
+const q=$("q").value,accueil=!(f||sub||q||$("menu").style.display==="none");
+chef.hidden=!(accueil&&admin&&aValider.length);chef.textContent="💳 Abonnements rencontres à valider ("+aValider.length+")";
+const l=accueil?rencontres().filter(a=>a.top):[];
+z.hidden=!l.length;
+if(l.length){const g=el("div","","liste");g.append(...l.slice(0,12).map(carte));
+z.replaceChildren(el("h2","💞 Rencontres à la une"),el("small","Gratuit 2 jours, puis "+PRIX+" / mois · 18 ans et plus"),g,btn("Voir toutes les rencontres",()=>{va("Rencontres");$("cats").scrollIntoView({behavior:"smooth"})}))}
+else z.replaceChildren();
+if(f==="Rencontres"&&!user&&!q){const t=rencontres();$("open").hidden=false;
+$("list").replaceChildren(...(t.length?t.map(carte):[el("p","Aucune annonce pour le moment.")]))}};
+const l0=load;
+load=async()=>{await l0();await Promise.all([chargerAttente(),chargerAbos()]);draw()};
+Promise.all([chargerAttente(),chargerAbos()]).then(()=>draw());
 })();
 </script>
 </html>
