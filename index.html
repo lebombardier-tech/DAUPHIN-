@@ -120,10 +120,11 @@ function majType(){const l=S[$("cat").value]?S[$("cat").value].split(","):[];$("
 const cv=$("cat").value==="Emploi",ph=$("photo"),acc=cv?"application/pdf,.pdf":"image/*";
 if(ph.getAttribute("accept")!==acc){ph.value="";ph.accept=acc;ph.classList.remove("faux");$("lphoto").textContent=cv?"CV en PDF (facultatif)":"Photo (facultative)"}
 ph.multiple=!cv;
-$("lphoto").textContent=cv?"CV en PDF (facultatif)":"Photos (10 maximum, facultatives)"+(isR($("cat").value)?" : la nudité est refusée":"")}
+$("lphoto").textContent=cv?"CV en PDF (facultatif)":"Photos (15 maximum, facultatives)"+(isR($("cat").value)?" : la nudité est refusée":"")}
 
 const V=$("ville");V.append(new Option("Choisir la ville ou commune",""));
 function groupe(nom,liste,suite){const g=el("optgroup");g.label=nom;liste.forEach(v=>g.append(new Option(v,v+", "+suite)));V.append(g)}
+V.append(new Option("Partout en Côte d’Ivoire"),new Option("Abidjan"));
 groupe("Abidjan (communes)","Abobo,Adjamé,Anyama,Attécoubé,Bingerville,Cocody,Koumassi,Marcory,Plateau,Port-Bouët,Songon,Treichville,Yopougon".split(","),"Abidjan");
 groupe("District de Yamoussoukro",["Yamoussoukro","Attiégouakro"],"Yamoussoukro");
 "Agnéby-Tiassa:Agboville,Tiassalé;Bafing:Touba;Bagoué:Boundiali,Tengréla;Bélier:Toumodi,Tiébissou;Béré:Mankono;Bounkani:Bouna;Cavally:Guiglo,Toulépleu;Folon:Minignan;Gbêkê:Bouaké,Sakassou,Béoumi;Gbôklè:Sassandra;Gôh:Gagnoa,Oumé;Gontougo:Bondoukou,Tanda;Grands-Ponts:Dabou,Jacqueville;Guémon:Duékoué,Bangolo;Hambol:Katiola,Dabakala;Haut-Sassandra:Daloa,Issia,Vavoua;Iffou:Daoukro;Indénié-Djuablin:Abengourou,Agnibilékrou;Kabadougou:Odienné;La Mé:Adzopé,Akoupé;Lôh-Djiboua:Divo,Lakota;Marahoué:Bouaflé,Sinfra,Zuénoula;Moronou:Bongouanou;Nawa:Soubré,Méagui;N'Zi:Dimbokro,Bocanda;Poro:Korhogo,Sinématiali;San-Pédro:San-Pédro,Tabou;Sud-Comoé:Aboisso,Grand-Bassam,Bonoua,Adiaké;Tchologo:Ferkessédougou,Ouangolodougou;Tonkpi:Man,Danané,Biankouma;Worodougou:Séguéla".split(";").forEach(x=>{const [n,v]=x.split(":");groupe("Région "+n,[...v.split(","),"Autre localité"],n)});
@@ -165,6 +166,8 @@ $("form").querySelectorAll(".faux").forEach(x=>x.classList.remove("faux"));
 $("envoi").textContent="Enregistrer les modifications";$("annuler").hidden=false;$("form").hidden=false;
 say("Modifiez votre annonce puis enregistrez.");$("form").scrollIntoView({behavior:"smooth"})}
 
+function dansLieu(v,choix){const P="Partout en Côte d’Ivoire";return !choix||choix===P||v===P||v===choix||choix==="Abidjan"&&v.endsWith(", Abidjan")}
+let gardees=[],initiales=[];
 function fichiers(a){return a.photos&&a.photos.length?a.photos:a.photo?[a.photo]:[]}
 /* Diaporama à partir de deux photos */
 function aller(g,n){const t=g.children.length;g.scrollTo({left:((n+t)%t)*g.clientWidth,behavior:"smooth"})}
@@ -292,7 +295,7 @@ function shrink(file){if(!prepares.has(file)){const p=tour.then(()=>reduire(file
 tour=p.catch(()=>{});prepares.set(file,p);p.catch(()=>prepares.delete(file))}return prepares.get(file)}
 $("form").onsubmit=async e=>{e.preventDefault();$("envoi").disabled=true;say("Envoi en cours…");
 try{const liste=[...$("photo").files],cv=$("cat").value==="Emploi",chemins=[];let ignorees=0,motif="";
-if(liste.length>(cv?1:10)){rouge($("photo"));throw new Error("10 photos maximum.")}
+if(liste.length+(cv||!edition?0:gardees.length)>(cv?1:15)){rouge($("photo"));throw new Error("15 photos maximum.")}
 for(const file of liste){
 if(cv&&(!/\.pdf$/i.test(file.name)&&file.type!=="application/pdf"||file.size>5*1024*1024)){rouge($("photo"));throw new Error("le CV doit être un fichier PDF de 5 Mo maximum.")}
 say("Envoi du fichier "+(liste.indexOf(file)+1)+" sur "+liste.length+"…");
@@ -303,12 +306,14 @@ if(ignorees&&!chemins.length){rouge($("photo"));throw new Error("aucune de ces p
 const photo=chemins[0]||null;
 const v=i=>$(i).value.trim(),type=v("type"),ancien=edition;
 const champs={titre:v("titre"),cat:v("cat"),ville:v("ville"),prix:v("prix"),description:(type?"["+type+"] ":"")+v("desc"),tel:v("tel")};
-if(photo){champs.photo=photo;if(chemins.length>1||ancien&&ancien.photos)champs.photos=cv?null:chemins}
+const tout=ancien&&!cv?[...gardees,...chemins]:null,otees=tout?initiales.filter(n=>!tout.includes(n)):[];
+if(tout){if(chemins.length||otees.length){champs.photo=tout[0]||null;champs.photos=tout.length>1?tout:null}}
+else if(photo){champs.photo=photo;if(chemins.length>1||ancien&&ancien.photos)champs.photos=cv?null:chemins}
 if(champs.cat==="Vente / Achat")champs.cat=VENTE_BASE;
 const r=ancien?await sb.from("annonces").update(champs).eq("id",ancien.id).select("id"):await sb.from("annonces").insert({photo,...champs}).select("id");
 if(r.error)throw r.error;
 if(ancien&&!(r.data&&r.data.length))throw new Error("la modification n'est pas encore autorisée dans la base.");
-if(ancien&&photo){const tous=fichiers(ancien).concat(ancien.photos_attente||[]);if(tous.length)await sb.storage.from("photos").remove(tous)}
+if(ancien){const tous=tout?otees:photo?fichiers(ancien).concat(ancien.photos_attente||[]):[];if(tous.length)await sb.storage.from("photos").remove(tous)}
 f=v("cat");sub="";if(f==="Emploi")mode="employeur";finEdition();e.target.reset();e.target.hidden=true;let bilan=ancien?"Annonce modifiée.":"Annonce publiée.";
 if(photo&&!cv&&!admin){say("Vérification des photos…");
 const id=ancien?ancien.id:r.data&&r.data[0]&&r.data[0].id;
@@ -399,7 +404,7 @@ if(!user){$("services").replaceChildren();return}
 const s=$("ville").cloneNode(true);s.removeAttribute("id");s.required=false;s.value=ville;
 s.onchange=()=>{ville=s.value;draw()};
 $("services").replaceChildren(s);
-const l=ads.filter(a=>ville&&isR(a.cat)&&a.ville===ville);
+const l=ads.filter(a=>ville&&isR(a.cat)&&dansLieu(a.ville,ville));
 $("list").replaceChildren(...(ville?l.map(carte):ads.filter(a=>a.statut==="approuvee"&&(a.top||a.vip||a.premium)&&isR(a.cat)).map(carte)));
 if(!l.length)$("list").append(el("p",ville?"Aucune annonce dans cette ville.":"Choisissez une ville pour voir les annonces."))};
 $("open").addEventListener("click",()=>{if(f==="Rencontres"){$("cat").value=SERIEUX;majType();if(ville)$("ville").value=ville}});
@@ -1231,7 +1236,6 @@ const P={prenom:saisie(20,"Prénom ou surnom",true),age:nombre(true),sexe:liste(
 min:nombre(),max:nombre(),statut:liste("Choisir",["Célibataire","Divorcé(e)","Veuf(ve)"],true),enfants:liste("Choisir",["Sans enfant","Avec enfant(s)"],true),
 metier:saisie(25,"Facultatif"),religion:saisie(15,"Facultatif"),moi:zone(90,"Votre caractère, vos valeurs…"),attente:zone(60,"Les qualités que vous recherchez…")};
 P.enfants.add(new Option("Peu importe","Enfants : peu importe"));
-const partout=new Option("Partout en Côte d’Ivoire");
 const duo=(a,b)=>{const d=el("div","","duo");d.append(a,b);return d};
 const reste=el("small");
 bloc.append(el("h3","❤️ Mon profil pour une relation sérieuse"),
@@ -1255,8 +1259,6 @@ function adapter(){const oui=$("cat").value===SERIEUX,t=$("type");
 caches.forEach(i=>{$(i).hidden=oui;if(!oui&&actif)$(i).value=""});
 $("titre").required=!oui;$("desc").required=!oui;
 bloc.disabled=engage.disabled=!oui;actif=oui;t.required=oui;
-/* « Partout en Côte d’Ivoire » : premier choix des villes, pour les rencontres seulement */
-const villes=$("ville");if(oui)villes.insertBefore(partout,villes.querySelector(":scope>optgroup"));else if(partout.isConnected){const choisi=villes.value===partout.value;partout.remove();if(choisi)villes.value=""}
 if(oui){const x=t.value;t.replaceChildren(new Option("Mon objectif : choisir",""),new Option("Mariage"),new Option("Relation durable"));t.value=x;t.hidden=false;reste.textContent=""}}
 const type0=majType;majType=()=>{type0();adapter()};
 $("cat").addEventListener("change",adapter);
@@ -1272,6 +1274,49 @@ P.moi.value=l2.slice(11);const m=/^Je recherche (une femme|un homme)(.*?) : (.*)
 if(m){P.cherche.value=m[1];P.attente.value=m[3];let r;if(r=/de (\d+) à (\d+)/.exec(m[2])){P.min.value=r[1];P.max.value=r[2]}else if(r=/de (\d+) ans ou/.exec(m[2]))P.min.value=r[1];else if(r=/de (\d+) ans au/.exec(m[2]))P.max.value=r[1]}
 composer()}else P.moi.value=d.slice(0,90)};
 adapter();
+})();
+</script>
+<style>
+#dphotos{margin:6px 0}
+#dphotos .vignettes{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0}
+#dphotos .vignettes div{width:80px;text-align:center}
+#dphotos img{width:80px;height:80px;object-fit:cover;border-radius:8px;margin:0}
+#dphotos .vignettes button{width:100%;margin:2px 0 0;padding:5px;font-size:.72rem;background:#dc2626;color:#fff;border:0;border-radius:6px}
+#dlieu{margin:0 0 12px}
+</style>
+<script>
+/* Modifier une annonce : garder, retirer ou ajouter des photos (15 au maximum) */
+(()=>{
+const champ=$("photo"),zone=el("div");zone.id="dphotos";champ.closest("label").before(zone);
+const titre=el("b"),vignettes=el("div","","vignettes"),vider=btn("✖ Retirer les nouvelles photos choisies",()=>{champ.value="";avant=[];champ.dispatchEvent(new Event("change",{bubbles:true}))},"gold");
+zone.append(titre,vignettes,vider);
+let avant=[];
+function montrer(){const edite=!!edition&&$("cat").value!=="Emploi";
+titre.hidden=vignettes.hidden=!edite;
+if(edite){titre.textContent="Changer ou ajouter des photos : "+(gardees.length+champ.files.length)+" / 15";
+vignettes.replaceChildren(...gardees.map((n,i)=>{const c=el("div"),img=el("img");img.src=sb.storage.from("photos").getPublicUrl(n).data.publicUrl;img.alt="Photo "+(i+1);img.loading="lazy";
+c.append(img,btn("Retirer",()=>{gardees=gardees.filter(x=>x!==n);montrer()}));return c}))}
+vider.hidden=!champ.files.length;zone.hidden=!edite&&vider.hidden}
+/* chaque nouveau choix s’ajoute aux photos déjà choisies */
+$("form").addEventListener("change",e=>{if(e.target!==champ)return;
+if(champ.multiple){if(e.isTrusted&&avant.length){const t=new DataTransfer(),vus=new Set();[...avant,...champ.files].forEach(f=>{const k=f.name+f.size+f.lastModified;if(!vus.has(k)){vus.add(k);t.items.add(f)}});champ.files=t.files}avant=[...champ.files]}else avant=[]},true);
+$("form").addEventListener("change",montrer);
+$("form").addEventListener("reset",()=>{avant=[];setTimeout(montrer)});
+const m0=modifier;modifier=a=>{m0(a);avant=[];champ.value="";initiales=[...new Set(fichiers(a).concat(a.photos_attente||[]).filter(n=>!n.endsWith(".pdf")))];gardees=[...initiales];montrer()};
+const f0=finEdition;finEdition=()=>{f0();if(!edition){avant=[];montrer()}};
+montrer();
+})();
+/* Recherche par localité dans toutes les catégories (les rencontres ont déjà la leur) */
+(()=>{
+const s=$("ville").cloneNode(true);s.id="dlieu";s.required=false;s.setAttribute("aria-label","Rechercher dans une localité");
+s.options[0].text="📍 Choisir une localité";$("q").after(s);
+const rien=el("p","Aucune annonce dans cette localité.");rien.hidden=true;$("list").before(rien);
+const c0=carte;carte=a=>{const z=c0(a);z.dataset.ville=a.ville;return z};
+function filtrer(){s.hidden=f==="Rencontres";const choix=s.hidden?"":s.value;
+let total=0,vues=0;document.querySelectorAll(".card[data-ville]").forEach(z=>{z.hidden=!dansLieu(z.dataset.ville,choix);total++;if(!z.hidden)vues++});
+rien.hidden=!(choix&&total&&!vues)}
+const d0=draw;draw=()=>{d0();filtrer()};
+s.onchange=()=>draw();draw();
 })();
 </script>
 </html>
