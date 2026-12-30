@@ -1230,6 +1230,8 @@ const zone=(max,ph)=>{const t=el("textarea");t.rows=2;t.maxLength=max;t.placehol
 const P={prenom:saisie(20,"Prénom ou surnom",true),age:nombre(true),sexe:liste("Choisir",["Homme","Femme"],true),cherche:liste("Choisir",["une femme","un homme"],true),
 min:nombre(),max:nombre(),statut:liste("Choisir",["Célibataire","Divorcé(e)","Veuf(ve)"],true),enfants:liste("Choisir",["Sans enfant","Avec enfant(s)"],true),
 metier:saisie(25,"Facultatif"),religion:saisie(15,"Facultatif"),moi:zone(90,"Votre caractère, vos valeurs…"),attente:zone(60,"Les qualités que vous recherchez…")};
+P.enfants.add(new Option("Peu importe","Enfants : peu importe"));
+const partout=new Option("Partout en Côte d’Ivoire");
 const duo=(a,b)=>{const d=el("div","","duo");d.append(a,b);return d};
 const reste=el("small");
 bloc.append(el("h3","❤️ Mon profil pour une relation sérieuse"),
@@ -1253,6 +1255,8 @@ function adapter(){const oui=$("cat").value===SERIEUX,t=$("type");
 caches.forEach(i=>{$(i).hidden=oui;if(!oui&&actif)$(i).value=""});
 $("titre").required=!oui;$("desc").required=!oui;
 bloc.disabled=engage.disabled=!oui;actif=oui;t.required=oui;
+/* « Partout en Côte d’Ivoire » : premier choix des villes, pour les rencontres seulement */
+const villes=$("ville");if(oui)villes.insertBefore(partout,villes.querySelector(":scope>optgroup"));else if(partout.isConnected){const choisi=villes.value===partout.value;partout.remove();if(choisi)villes.value=""}
 if(oui){const x=t.value;t.replaceChildren(new Option("Mon objectif : choisir",""),new Option("Mariage"),new Option("Relation durable"));t.value=x;t.hidden=false;reste.textContent=""}}
 const type0=majType;majType=()=>{type0();adapter()};
 $("cat").addEventListener("change",adapter);
