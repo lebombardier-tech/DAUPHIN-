@@ -131,8 +131,13 @@ groupe("District de Yamoussoukro",["Yamoussoukro","Attiégouakro"],"Yamoussoukro
 "Agnéby-Tiassa:Agboville,Tiassalé;Bafing:Touba;Bagoué:Boundiali,Tengréla;Bélier:Toumodi,Tiébissou;Béré:Mankono;Bounkani:Bouna;Cavally:Guiglo,Toulépleu;Folon:Minignan;Gbêkê:Bouaké,Sakassou,Béoumi;Gbôklè:Sassandra;Gôh:Gagnoa,Oumé;Gontougo:Bondoukou,Tanda;Grands-Ponts:Dabou,Jacqueville;Guémon:Duékoué,Bangolo;Hambol:Katiola,Dabakala;Haut-Sassandra:Daloa,Issia,Vavoua;Iffou:Daoukro;Indénié-Djuablin:Abengourou,Agnibilékrou;Kabadougou:Odienné;La Mé:Adzopé,Akoupé;Lôh-Djiboua:Divo,Lakota;Marahoué:Bouaflé,Sinfra,Zuénoula;Moronou:Bongouanou;Nawa:Soubré,Méagui;N'Zi:Dimbokro,Bocanda;Poro:Korhogo,Sinématiali;San-Pédro:San-Pédro,Tabou;Sud-Comoé:Aboisso,Grand-Bassam,Bonoua,Adiaké;Tchologo:Ferkessédougou,Ouangolodougou;Tonkpi:Man,Danané,Biankouma;Worodougou:Séguéla".split(";").forEach(x=>{const [n,v]=x.split(":");groupe("Région "+n,[...v.split(","),"Autre localité"],n)});
 
 function va(c){f=c;sub="";mode="postuler";ouvert=0;draw()}
+/* Toutes les annonces, par paquets de 1 000 (jusqu'à 10 000) */
+async function toutesAnnonces(){let data=[];for(let i=0;i<10000;i+=1000){
+const r=await sb.from("annonces").select("*").order("top",{ascending:false}).order("cree_le",{ascending:false}).order("id",{ascending:false}).range(i,i+999);
+if(r.error)return{data,error:r.error};data=data.concat(r.data||[]);if(!r.data||r.data.length<1000)break}
+return{data}}
 async function load(){
-const r=await sb.from("annonces").select("*").order("top",{ascending:false}).order("cree_le",{ascending:false}).limit(200);
+const r=await toutesAnnonces();
 if(r.error)say("Chargement impossible : "+r.error.message);
 ads=r.data||[];ads.forEach(a=>{if(a.cat===VENTE_BASE)a.cat="Vente / Achat"});flags={};cands=[];
 if(user){const c=await sb.from("candidatures").select("*").order("cree_le",{ascending:false});cands=c.data||[]}
@@ -1442,6 +1447,48 @@ z.showModal();g.scrollLeft=debut*g.clientWidth;maj()}
 z.addEventListener("keydown",e=>{if(n>1&&e.key==="ArrowRight")aller(rang()+1);if(n>1&&e.key==="ArrowLeft")aller(rang()-1)});
 document.addEventListener("click",e=>{const i=e.target.closest&&e.target.closest(".galerie img");if(!i)return;
 e.stopPropagation();e.preventDefault();const l=[...i.closest(".galerie").querySelectorAll("img")];ouvrir(l,l.indexOf(i))},true);
+})();
+</script>
+<style>
+.dbloq{background:none;border:0;color:#9b2c2c;font-size:.82rem;text-decoration:underline;padding:6px 0}
+.dage{text-align:center;padding:14px}
+</style>
+<script>
+/* Protection : contrôle d'âge, numéros des rencontres, blocage d'un annonceur */
+(()=>{
+let bloques=new Set(),majeur=false;
+try{majeur=localStorage.getItem("majeur")==="1"}catch(e){}
+async function charger(){
+if(!user){bloques=new Set();
+const r=await sb.rpc("rencontres_visiteurs");
+if(!r.error&&Array.isArray(r.data)){ads=ads.filter(a=>!isR(a.cat)).concat(r.data.map(a=>({...a,cat:"Rencontres"})))}
+return}
+const b=await sb.from("blocages").select("bloque").eq("user_id",user.id);
+bloques=new Set((b.data||[]).map(x=>x.bloque));
+ads=ads.filter(a=>!bloques.has(a.user_id))}
+async function bloquer(a){
+if(!confirm("Bloquer cet annonceur ? Vous ne verrez plus ses annonces et il ne pourra plus vous écrire."))return;
+const r=await sb.from("blocages").insert({user_id:user.id,bloque:a.user_id});
+if(r.error)return alert("Blocage impossible pour le moment.");
+say("Annonceur bloqué.");await load()}
+const c0=carte;
+carte=a=>{const z=c0(a);
+if(user&&a.user_id&&a.user_id!==user.id&&!admin)z.append(btn("🚫 Bloquer cet annonceur",()=>bloquer(a),"dbloq"));
+return z};
+const debloquer=btn("",async()=>{if(!confirm("Débloquer tous les annonceurs ?"))return;
+const r=await sb.from("blocages").delete().eq("user_id",user.id);if(r.error)return alert("Impossible pour le moment.");await load()},"dbloq");
+debloquer.hidden=true;$("list").after(debloquer);
+function porte(){const d=el("div","","dage");d.append(el("p","Les rencontres sont réservées aux personnes de 18 ans ou plus."),
+btn("J'ai 18 ans ou plus, afficher",()=>{majeur=true;try{localStorage.setItem("majeur","1")}catch(e){}draw()},"gold"));return d}
+const d0=draw;
+draw=()=>{d0();
+debloquer.hidden=!(user&&bloques.size);debloquer.textContent="Débloquer mes annonceurs bloqués ("+bloques.size+")";
+if(user||majeur)return;
+const z=$("drenc");if(z&&!z.hidden)z.replaceChildren(el("h2","💞 Rencontres à la une"),porte());
+if(f==="Rencontres"&&!$("q").value){$("list").replaceChildren(porte());$("services").replaceChildren()}};
+const l0=load;
+load=async()=>{await l0();await charger();draw()};
+charger().then(()=>draw());
 })();
 </script>
 </html>
